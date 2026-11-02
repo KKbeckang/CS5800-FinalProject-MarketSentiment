@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+"""Build the daily greed and fear index for the market and for chosen stocks.
+
+For each scope and trading day, posts are counted by outcome (gain, loss) and
+direction (bull, bear, unknown). Shares of the four classes are taken among posts
+with a known direction, because a share of all posts would rise and fall with how
+many posts the labeling can read. How much it could read is kept as its own column.
+
+    greed   bullish gains            (H1: predicts large drawdowns)
+    fear    bullish losses and bearish gains (H2: predicts large rebounds)
+
+Each column is also turned into a z-score against the previous 60 trading days,
+never including the current day. Generic text sentiment, if given, is averaged the
+same way so that all feature groups are built alike.
+
+Example
+-------
+    python src/build_index.py --scopes MARKET TSLA --sentiment data/interim/post_sentiment.parquet
+
+Output
+------
+    data/processed/index_daily.parquet   one row per scope and trading day (aggregate counts only)
+"""
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from extract_tickers import nyse_sessions
+
+MARKET_SCOPE = "MARKET"
+Z_WINDOW = 60
+CLASSES = ["bull_gain", "bull_loss", "bear_gain", "bear_loss"]
+Z_COLUMNS = ["greed", "fear", "greed_minus_fear", "gain_share", "log_posts", "coverage"]
+
+
+def log(msg: str) -> None:
+    print(msg, flush=True)
+
+
+def rolling_z(series: pd.Series, window: int = Z_WINDOW) -> pd.Series:
+    """Standardize against the previous `window` days; the current day is not part of its own baseline."""
+    past = series.shift(1).rolling(window)
+    std = past.std().replace(0, np.nan)
+    return (series - past.mean()) / std
+
+
+def select_scope(posts: pd.DataFrame, scope: str) -> pd.DataFrame:
+    if scope == MARKET_SCOPE:
+        return posts[posts["is_market"]]
+    return posts[posts["tickers"].map(lambda found: scope in found)]
+
+
+def daily_counts(posts: pd.DataFrame, sessions: pd.DatetimeIndex) -> pd.DataFrame:
+    """Posts per day in each outcome and direction, with zeros on days without posts."""
+    outcome = posts["flair"].str.lower()
+    keys = posts["direction"] + "_" + outcome
+    counts = pd.crosstab(posts["trade_date"], keys)
+    wanted = CLASSES + ["unknown_gain", "unknown_loss"]
+    return counts.reindex(index=sessions, columns=wanted, fill_value=0).rename_axis("trade_date").rename_axis(None, axis=1)
+
+
+def add_index_columns(counts: pd.DataFrame) -> pd.DataFrame:
+    """Shares and z-scores. Half a post per class keeps days with few posts near neutral."""
+    table = counts.copy()
+    table["posts"] = table[CLASSES + ["unknown_gain", "unknown_loss"]].sum(axis=1)
+    known = table[CLASSES].sum(axis=1)
+    table["known"] = known
+    table["coverage"] = (known + 0.5) / (table["posts"] + 1)
+    table["greed"] = (table["bull_gain"] + 0.5) / (known + 2)
+    table["fear"] = (table["bull_loss"] + table["bear_gain"] + 1) / (known + 2)
+    table["greed_minus_fear"] = table["greed"] - table["fear"]
+    gains = table["bull_gain"] + table["bear_gain"] + table["unknown_gain"]
+    table["gain_share"] = (gains + 0.5) / (table["posts"] + 1)  # the naive index, which ignores direction
+    table["log_posts"] = np.log1p(table["posts"])
+    for column in Z_COLUMNS:
+        table[f"{column}_z"] = rolling_z(table[column])
+    return table
+
+
+def add_sentiment(table: pd.DataFrame, posts: pd.DataFrame, sentiment: pd.DataFrame | None) -> pd.DataFrame:
+    """Daily mean of each sentiment score, with neutral zero on days without posts."""
+    if sentiment is None:
+        return table
+    scores = [c for c in sentiment.columns if c != "id"]
+    merged = posts[["id", "trade_date"]].merge(sentiment, on="id", how="left")
+    daily = merged.groupby("trade_date")[scores].mean()
+    for column in scores:
+        table[column] = daily[column].reindex(table.index).fillna(0.0)
+        table[f"{column}_z"] = rolling_z(table[column])
+    return table
+
+
+def build_scope(posts: pd.DataFrame, scope: str, sessions: pd.DatetimeIndex, sentiment: pd.DataFrame | None) -> pd.DataFrame:
+    chosen = select_scope(posts, scope)
+    table = add_index_columns(daily_counts(chosen, sessions))
+    table = add_sentiment(table, chosen, sentiment)
+    return table.reset_index().assign(scope=scope)
+
+
+def run(args: argparse.Namespace) -> int:
+    posts = pd.read_parquet(args.posts)
+    posts = posts[(posts["trade_date"] >= pd.Timestamp(args.start)) & (posts["trade_date"] < pd.Timestamp(args.end))]
+    if posts.empty:
+        raise SystemExit(f"No posts between {args.start} and {args.end}.")
+    all_sessions, _ = nyse_sessions()
+    sessions = all_sessions[(all_sessions >= posts["trade_date"].min()) & (all_sessions <= posts["trade_date"].max())]
+    sentiment = pd.read_parquet(args.sentiment) if args.sentiment else None
+
+    table = pd.concat([build_scope(posts, scope, sessions, sentiment) for scope in args.scopes], ignore_index=True)
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    table.to_parquet(out, index=False)
+    for scope, group in table.groupby("scope"):
+        log(f"{scope}: {len(group)} days, {int(group['posts'].sum()):,} posts, "
+            f"{group['known'].sum() / max(group['posts'].sum(), 1):.1%} with a known direction, "
+            f"{(group['posts'] == 0).mean():.1%} of days without posts.")
+    log(f"Wrote {out}.")
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(description="Build the daily greed and fear index.")
+    p.add_argument("--posts", default="data/interim/posts_labeled.parquet")
+    p.add_argument("--sentiment", help="optional table of id and sentiment scores")
+    p.add_argument("--scopes", nargs="+", default=[MARKET_SCOPE], help="MARKET and any stock tickers")
+    p.add_argument("--start", default="2019-10-01", help="first trade date")
+    p.add_argument("--end", default="2027-01-01", help="last trade date, exclusive")
+    p.add_argument("--out", default="data/processed/index_daily.parquet")
+    return p
+
+
+if __name__ == "__main__":
+    sys.exit(run(build_parser().parse_args()))

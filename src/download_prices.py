@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Download daily prices for SPY, QQQ, and the stock universe from Yahoo Finance.
+"""Download daily prices for SPY, QQQ, VIX, and the stock universe from Yahoo Finance.
 
 The universe comes from extract_tickers.py. Prices stay on the local machine.
 Finished tickers are skipped, so an interrupted run can simply be started again.
@@ -28,7 +28,7 @@ from pathlib import Path
 import pandas as pd
 import yfinance as yf
 
-MARKET_TICKERS = ["SPY", "QQQ"]
+MARKET_TICKERS = ["SPY", "QQQ", "^VIX"]  # VIX is a control: rebounds often follow high fear in prices alone
 COLUMNS = {"Open": "open", "High": "high", "Low": "low", "Close": "close",
            "Adj Close": "adj_close", "Volume": "volume"}
 

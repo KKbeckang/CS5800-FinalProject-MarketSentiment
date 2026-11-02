@@ -23,7 +23,8 @@ and aggregate them into a daily greed–fear index for each stock and for the ma
 
 - **H1 (greed):** abnormally high bullish-gain posting about a stock predicts a higher probability of a large drawdown within 20 trading days.
 - **H2 (fear):** abnormally high bullish-loss and bearish-gain posting predicts a higher probability of a large rebound.
-- **Incremental value:** does the index beat (i) a price-only baseline, (ii) generic text sentiment (VADER/TextBlob), and (iii) a naive gain-share index that ignores direction?
+- **Incremental value:** does the index beat (i) a price-only baseline, (ii) generic text sentiment (VADER, FinBERT), and (iii) a naive gain-share index that ignores direction? The main test is nested: does direction add to price, FinBERT, and the naive index together?
+- **Leading signal or lagging echo:** posts often follow the move they celebrate. Two-way Granger-style tests check whether the index predicts future returns once past returns, volatility, and VIX are held constant, and whether past returns predict the index. This shows predictive precedence, not causation, and an echo would be a valid result.
 
 ## Pipeline and status
 
@@ -31,11 +32,14 @@ and aggregate them into a daily greed–fear index for each stock and for the ma
 |---|---|---|---|
 | 1 | Collect WSB Gain/Loss posts, 2020-01 to 2026-10 (Arctic Shift API) | `src/collect_posts.py` | running |
 | 2 | Extract tickers, align posts to trading days, choose the stock universe | `src/extract_tickers.py` | tested on one month; full run waits for step 1 |
-| 3 | Download daily prices (SPY, QQQ, most-discussed tickers) | `src/download_prices.py` | tested on SPY, QQQ, TSLA; full run waits for step 2 |
-| 4 | Label direction: keyword rules, screenshot OCR, hand-labeled gold set, classifiers | `src/ocr_sample.py` (feasibility test) | OCR tested; rest planned |
-| 5 | Build the greed–fear index | – | planned |
-| 6 | Models and evaluation (walk-forward CV, held-out final year) | – | planned |
-| 7 | Extension: crypto subreddits (stretch goal) | – | planned |
+| 3 | Download daily prices (SPY, QQQ, VIX, most-discussed tickers) | `src/download_prices.py` | tested on SPY, QQQ, TSLA; full run waits for step 2 |
+| 4 | Label direction: keyword rules, screenshot OCR, hand-labeled gold set, classifiers | `src/label_direction.py`, `src/ocr_posts.py`, `src/parse_screenshots.py`, `src/make_gold_sample.py` | rules, OCR, and labeling page tried on real posts; gold set and classifier planned |
+| 5 | Build the greed–fear index and the text sentiment baselines (VADER, FinBERT) | `src/build_index.py`, `src/text_sentiment.py` | sentiment run on one month; index tested on simulated data |
+| 6 | Test whether the index leads prices or echoes them | `src/lead_lag.py` | written, tested on simulated data |
+| 7 | Models and evaluation (walk-forward CV with an embargo, held-out final year) | `src/train_models.py` | written, tested on simulated data |
+| 8 | Extension: crypto subreddits (stretch goal) | – | planned |
+
+Before the full run, the whole pipeline is proved on one window (2024-10 to 2025-10, market and TSLA, text rules only). See [HANDOFF.md](HANDOFF.md).
 
 ## Repository layout
 
@@ -46,8 +50,16 @@ CS5800-FinalProject-MarketSentiment/
 │   ├── collect_posts.py     step 1: Reddit post collector
 │   ├── extract_tickers.py   step 2: tickers, trading days, stock universe
 │   ├── download_prices.py   step 3: daily prices
-│   └── ocr_sample.py        step 4: test OCR on a sample of screenshots
-├── tests/               automated tests (no network; mock API and fake price data)
+│   ├── ocr_sample.py        step 4: test OCR on a sample of screenshots
+│   ├── ocr_posts.py         step 4: read screenshots, keeping only the text
+│   ├── parse_screenshots.py step 4: positions and dates from OCR text
+│   ├── label_direction.py   step 4: bullish or bearish, from screenshots and text
+│   ├── make_gold_sample.py  step 4: draw posts and build the hand-labeling page
+│   ├── text_sentiment.py    step 5: generic text sentiment baselines (VADER, FinBERT)
+│   ├── build_index.py       step 5: daily greed and fear index
+│   ├── lead_lag.py          step 6: does the index lead prices or echo them?
+│   └── train_models.py      step 7: walk-forward comparison of feature groups
+├── tests/               automated tests (no network; mock API, fake prices, simulated series)
 ├── data/                local data, not committed (see data/README.md)
 ├── notebooks/           exploration
 ├── results/             figures and tables
@@ -102,7 +114,7 @@ Saves a daily CSV per ticker in `data/raw/prices/`. Tickers with no usable histo
 python -m pytest -q tests
 ```
 
-The tests need no network. They run the collector against a local mock of the API and check that every post is collected exactly once (including many posts sharing one timestamp), that slow windows are split, that rate limits are respected, that no author fields are saved, and that interrupted runs resume. They also check the ticker rules, trading-day edge cases (the close, holidays, early closes, daylight saving), that the universe ignores the test year, and how prices are saved and flagged.
+The tests need no network. They run the collector against a local mock of the API and check that every post is collected exactly once (including many posts sharing one timestamp), that slow windows are split, that rate limits are respected, that no author fields are saved, and that interrupted runs resume. They also check the ticker and direction rules, trading-day edge cases (the close, holidays, early closes, daylight saving), that the universe ignores the test year, and how prices are saved and flagged. The lead-lag tests run on simulated series with a known answer, including pure echoes of past prices that look predictive until past returns are held constant. The model tests check the embargo and that no feature sees the future.
 
 ## Data and responsible use
 
@@ -123,4 +135,4 @@ The tests need no network. They run the collector against a local mock of the AP
 
 ## AI assistance
 
-In line with the course policy, parts of this project, including the literature search, proposal drafting, and code such as the data collection, ticker extraction, and price scripts and their tests, were developed with help from an AI assistant (Claude). The author reviews and runs all code and is responsible for the analysis and conclusions.
+In line with the course policy, parts of this project, including the literature search, proposal drafting, and code such as the data pipeline, statistical tests, models, and their automated tests, were developed with help from an AI assistant (Claude). The author reviews and runs all code and is responsible for the analysis and conclusions.

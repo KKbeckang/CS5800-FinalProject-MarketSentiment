@@ -7,7 +7,7 @@ Nothing in `raw/`, `interim/`, or `processed/` is committed to Git. Every file c
 | Data | Source | How to get it | Where it goes |
 |---|---|---|---|
 | WSB posts flaired Gain or Loss, 2020-01 to 2026-10 | [Arctic Shift API](https://github.com/ArthurHeitmann/arctic_shift) | `python src/collect_posts.py` | `raw/posts/<flair>/<week>.jsonl` |
-| Daily prices (SPY, QQQ, most-discussed tickers) | Yahoo Finance, through yfinance | `python src/download_prices.py` | `raw/prices/<ticker>.csv` |
+| Daily prices (SPY, QQQ, VIX, most-discussed tickers) | Yahoo Finance, through yfinance | `python src/download_prices.py` | `raw/prices/<ticker>.csv` |
 | Listed symbols | [Nasdaq Trader symbol directory](https://www.nasdaqtrader.com/trader.aspx?id=symboldirdefs) | downloaded by `src/extract_tickers.py` | `raw/symbols/` |
 | Sample screenshots for the OCR test | image links in the posts | `python src/ocr_sample.py` | `raw/images_sample/` |
 | 2021 WSB posts (prototyping only) | Kaggle, "Reddit WallStreetBets Posts" by G. Preda | download from Kaggle | `raw/kaggle/reddit_wsb.csv` |
