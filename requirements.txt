@@ -1,0 +1,22 @@
+# Step 1: post collection
+requests>=2.28
+
+# Time zones (Windows has no system database for zoneinfo)
+tzdata
+
+# Step 2: tickers and trading days
+pandas>=3.0
+pyarrow>=22
+exchange_calendars>=4.13
+
+# Step 3: prices
+yfinance>=1.0
+
+# Step 4: screenshot OCR
+rapidocr>=3.0
+onnxruntime>=1.20
+
+# Tests
+pytest>=7
+
+# Later steps (labeling, models) will add packages here as they are written.

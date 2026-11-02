@@ -1,0 +1,166 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{url}
+
+\begin{document}
+
+\title{Be Fearful When Others Are Greedy? Predicting Stock Drawdowns and Rebounds from Retail Investors' Gain and Loss Posts\\
+\large Project Proposal --- CISC 5800 Machine Learning}
+
+\author{\IEEEauthorblockN{Rongda Kang}
+\IEEEauthorblockA{CISC 5800 Machine Learning\\
+Fordham University, New York, USA\\
+rkang11@fordham.edu}}
+
+\maketitle
+
+\begin{abstract}
+Retail investors on Reddit's r/wallstreetbets (WSB) routinely post screenshots of their trading results, tagged with ``Gain'' or ``Loss'' flairs. This project turns those posts into a direction-aware greed--fear index and uses it to test the contrarian maxim ``be fearful when others are greedy, and greedy when others are fearful.'' We will build a new dataset of WSB gain and loss posts from 2020 to 2026, classify whether each post reflects a bullish or a bearish position using its title and an OCR reading of its screenshot, and evaluate whether the resulting index predicts large stock drawdowns and rebounds beyond what past prices and generic text sentiment already reveal. As an extension, we will test whether the method transfers to cryptocurrency markets.
+\end{abstract}
+
+\section{Introduction and Summary}
+
+Since 2020, retail investors have become a visible force in U.S. equity markets, and many of them share their trades on WSB, a forum with more than ten million members, where posts flaired ``Gain'' or ``Loss'' show a screenshot of a position and its profit or loss. The theory of social transmission bias holds that investors share successes more eagerly than failures, which spreads high-variance, return-chasing strategies~\cite{hirshleifer2020}. Sui and Wang~\cite{sui2025} confirm that investors post more about their well-performing stocks and that followers then buy them; their analysis centers on posting and trading rather than on subsequent prices. If bragging spreads euphoria, waves of gain posts may mark local tops; if loss posts pile up, they may mark capitulation and rebounds.
+
+Prior work shows that WSB activity Granger-causes the returns of several assets~\cite{semenova2023}, that social contagion on the forum fuels bull runs~\cite{semenova2021}, and that WSB research carries information about future returns~\cite{bradley2024}; related studies link investor sentiment~\cite{baker2006} and attention-induced retail buying~\cite{barber2022} to subsequent returns. Public analyses of the 2021 Kaggle WSB dataset~\cite{preda2021} mostly apply generic sentiment tools such as VADER~\cite{hutto2014}. On StockTwits, users tag their own posts as bullish or bearish, and these tags have been studied extensively~\cite{cookson2020}; they record ex-ante opinions, whereas WSB gain and loss posts document realized outcomes backed by screenshots. To our knowledge, no study has combined the \emph{direction} of a position with its realized gain or loss.
+
+\textit{Preliminary evidence.} Using the Arctic Shift archive~\cite{arcticshift}, we retrieved daily counts of WSB posts flaired Gain or Loss: 2{,}226 Gain and 1{,}384 Loss posts in March 2020, and 1{,}613 Gain posts in April 2025. Around the April 2025 tariff sell-off (Fig.~\ref{fig:pilot}), Gain posts rose from 10--43 per day to 110 on April 3 and 180 on April 4. Among the first 100 Gain posts after the April 3 open, titles that named a position were mostly bearish (21 mentioned puts or shorts; only 5 mentioned calls or longs, some of them VIX calls that also pay off when stocks fall), most titles named no position, and at least 57\% of the posts were images. A ``Gain'' post therefore does not signal greed by itself: the position's direction must be inferred, often from the screenshot.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=\columnwidth, height=3.5cm,
+  xmin=0, xmax=25, ymin=0, ymax=200,
+  xtick={0,7,10,16,21,25},
+  xticklabels={3/24,3/31,4/3,4/9,4/14,4/18},
+  ylabel={Posts per day},
+  ylabel style={font=\footnotesize}, ticklabel style={font=\footnotesize},
+  legend style={font=\footnotesize, at={(0.98,0.96)}, anchor=north east, draw=none, fill=none},
+  grid=major, grid style={gray!25}, line width=0.8pt]
+\addplot[mark=*, mark size=1.2pt, color=blue!70!black] coordinates {
+(0,32)(1,21)(2,15)(3,17)(4,32)(5,15)(6,10)(7,24)(8,29)(9,43)(10,110)(11,180)(12,49)
+(13,21)(14,108)(15,127)(16,175)(17,103)(18,43)(19,18)(20,11)(21,33)(22,22)(23,45)(24,41)(25,17)};
+\addlegendentry{Gain}
+\addplot[mark=square*, mark size=1.1pt, color=red!70!black] coordinates {
+(0,19)(1,14)(2,19)(3,15)(4,40)(5,21)(6,6)(7,24)(8,14)(9,44)(10,65)(11,97)(12,46)
+(13,16)(14,90)(15,38)(16,112)(17,63)(18,18)(19,13)(20,7)(21,26)(22,33)(23,27)(24,28)(25,6)};
+\addlegendentry{Loss}
+\draw[dashed, gray] (axis cs:9,0) -- (axis cs:9,200) node[pos=0.88, left, font=\scriptsize, text=black] {tariffs};
+\draw[dashed, gray] (axis cs:16,0) -- (axis cs:16,200) node[pos=0.88, right, font=\scriptsize, text=black] {pause};
+\end{axis}
+\end{tikzpicture}
+\caption{Daily WSB posts flaired Gain and Loss, March 24 to April 18, 2025 (pilot data from Arctic Shift; each day starts at 6~p.m.~ET). Dashed lines mark the April 2 tariff announcement and the April 9 tariff pause.}
+\label{fig:pilot}
+\end{figure}
+
+\textit{Summary.} We will (i)~build a dataset of WSB Gain and Loss posts from January 2020 to October 2026; (ii)~label each post as bullish or bearish; (iii)~combine flair and direction into four classes---\emph{bullish gain} (greed), \emph{bullish loss} (bull capitulation), \emph{bearish gain} (fearful winners), and \emph{bearish loss} (squeezed bears)---aggregated into a greed--fear index for each stock and for the market; and (iv)~test whether the index predicts drawdowns and rebounds.
+
+\section{Anticipated Objectives}
+
+\begin{enumerate}
+\item \textbf{Dataset.} An open, reproducible pipeline and a direction-labeled dataset of WSB gain and loss posts (2020--2026), released as code and aggregated daily counts.
+\item \textbf{Hypotheses.} \emph{H1 (greed):} abnormally high bullish-gain posting about a stock predicts a higher probability of a large drawdown within 20 trading days. \emph{H2 (fear):} abnormally high bullish-loss and bearish-gain posting predicts a higher probability of a large rebound. Both are tested for individual stocks and for the market (posts about SPY and QQQ).
+\item \textbf{Incremental value.} Measure the out-of-sample improvement over a price-only baseline and a generic-sentiment baseline; a null result, showing that posting merely echoes past returns, is also informative.
+\item \textbf{Extension (time permitting).} Test whether the classifiers and the index transfer to cryptocurrency markets.
+\end{enumerate}
+
+\section{Proposed Tasks}
+
+\textit{Scope.} The core deliverable covers the market (SPY and QQQ) and the 50 most-discussed tickers, using title and OCR text; a CNN on raw images and the crypto extension (T9) are stretch goals.
+
+\textbf{T1. Data collection.} Collect the title, flair, timestamp, URL, score, and comment count of all Gain and Loss posts from January 2020 to October 2026 via the Arctic Shift API~\cite{arcticshift}, in weekly batches to respect its rate limits, plus daily prices for all extracted tickers, SPY, and QQQ from a free market-data source. The 2021 Kaggle WSB dataset~\cite{preda2021} serves as a prototyping sandbox.
+
+\textbf{T2. Ticker extraction and timing.} Match \$TICKER patterns and upper-case symbols against an exchange listing, and assign posts made after the 4~p.m.\ ET close to the next trading day to avoid look-ahead bias.
+
+\textbf{T3. Direction labeling.} The flair already gives gain versus loss, so only the direction must be learned, from three layers: (a)~keyword rules (puts and calls, short and long, inverse ETFs); (b)~Tesseract OCR~\cite{smith2007} of screenshots to read option symbols (C or P); and (c)~a hand-labeled gold set of 300--500 posts. We will compare TF-IDF features with logistic regression and with linear and RBF-kernel SVMs (later a CNN on the images), reporting precision, recall, and F1 against the gold set.
+
+\textbf{T4. Greed--fear index.} For each stock-day and market-day, count the four classes, normalize by the total number of posts, and standardize against a rolling 60-day history, keeping total mentions as a separate attention control.
+
+\textbf{T5. Prediction targets.} Binary: whether the maximum drawdown (or run-up) over the next 20 trading days exceeds a threshold, e.g., 15\% for single stocks and 5\% for SPY. Continuous: the 20-day forward return.
+
+\textbf{T6. Models and baselines.} Feature sets: (i)~price only (past returns, volatility, volume, RSI, MACD); (ii)~price plus VADER and TextBlob sentiment; (iii)~price plus a naive gain-share index that ignores direction; (iv)~price plus the direction-aware greed--fear index. Comparing (iii) with (iv) directly tests whether direction matters. Models: L1- and L2-penalized logistic regression, an RBF-kernel SVM, and a multilayer perceptron, implemented in Python with scikit-learn~\cite{pedregosa2011}, tuned with walk-forward (expanding-window) cross-validation, with the final year of data held out for testing.
+
+\textbf{T7. Evaluation and interpretation.} ROC-AUC, PR-AUC (large moves are rare), and calibration, with bootstrap confidence intervals for differences between feature sets; LASSO coefficients for interpretation; robustness checks that exclude the early-2021 GameStop episode, separate options from shares, and vary thresholds and horizons; and a simple contrarian backtest net of transaction costs, for interpretation only.
+
+\textbf{T8. Responsible data use.} Posts are used only for non-commercial research; usernames are not stored; images are processed locally and never redistributed. The GitHub repository holds the code, documentation, and aggregated counts.
+
+\textbf{T9. Extension to cryptocurrency (time permitting).} Apply the WSB-trained classifiers to crypto communities such as r/CryptoCurrency and r/SatoshiStreetBets, where gain and loss flairs may be missing, which also tests how well they transfer to a new domain. Build a crypto greed--fear index for Bitcoin and Ethereum with daily prices from exchanges' public APIs, and compare it with the Crypto Fear \& Greed Index, published daily since 2018~\cite{altme}.
+
+\section{Schedule}
+
+\begin{table}[h]
+\centering
+\caption{Project timeline}
+\label{tab:schedule}
+\footnotesize
+\begin{tabular}{@{}llp{4.6cm}@{}}
+\toprule
+Week & Dates & Milestones \\
+\midrule
+1 & Nov 2--8 & Collection script; posts and prices; prototype on Kaggle data \\
+2 & Nov 9--15 & Tickers, timing alignment, OCR; begin gold-set labeling \\
+3 & Nov 16--22 & Direction classifier; greed--fear index \\
+4 & Nov 23--29 & Targets, baselines, walk-forward models \\
+5 & Nov 30--Dec 6 & Robustness, backtest, figures; crypto extension if time permits \\
+6 & Dec 7--14 & Presentation (last lecture); final IEEE report (at least six pages) due Dec 14 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section*{Acknowledgment}
+An AI assistant (Claude) was used to help search the literature and draft this proposal.
+
+\begin{thebibliography}{99}
+
+\bibitem{hirshleifer2020}
+D. Hirshleifer, ``Presidential address: Social transmission bias in economics and finance,'' \emph{J. Finance}, vol.~75, no.~4, pp.~1779--1831, 2020.
+
+\bibitem{sui2025}
+P. Sui and B. Wang, ``Social transmission bias: Evidence from an online investor platform,'' \emph{Rev. Finance}, vol.~29, no.~6, pp.~1663--1697, 2025.
+
+\bibitem{semenova2023}
+V. Semenova, D. Gorduza, W. Wildi, X. Dong, and S. Zohren, ``Wisdom of the crowds or ignorance of the masses? A data-driven guide to WSB,'' arXiv:2308.09485, 2023.
+
+\bibitem{semenova2021}
+V. Semenova and J. Winkler, ``Reddit's self-organised bull runs: Social contagion and asset prices,'' arXiv:2104.01847, 2021.
+
+\bibitem{bradley2024}
+D. Bradley, J. Hanousek~Jr., R. Jame, and Z. Xiao, ``Place your bets? The value of investment research on Reddit's WallStreetBets,'' \emph{Rev. Financial Studies}, vol.~37, no.~5, pp.~1409--1459, 2024.
+
+\bibitem{baker2006}
+M. Baker and J. Wurgler, ``Investor sentiment and the cross-section of stock returns,'' \emph{J. Finance}, vol.~61, no.~4, pp.~1645--1680, 2006.
+
+\bibitem{barber2022}
+B. M. Barber, X. Huang, T. Odean, and C. Schwarz, ``Attention-induced trading and returns: Evidence from Robinhood users,'' \emph{J. Finance}, vol.~77, no.~6, pp.~3141--3190, 2022.
+
+\bibitem{preda2021}
+G. Preda, ``Reddit WallStreetBets posts,'' Kaggle dataset, 2021.
+
+\bibitem{hutto2014}
+C. J. Hutto and E. Gilbert, ``VADER: A parsimonious rule-based model for sentiment analysis of social media text,'' in \emph{Proc. Int. AAAI Conf. Web and Social Media (ICWSM)}, 2014.
+
+\bibitem{cookson2020}
+J. A. Cookson and M. Niessner, ``Why don't we agree? Evidence from a social network of investors,'' \emph{J. Finance}, vol.~75, no.~1, pp.~173--228, 2020.
+
+\bibitem{arcticshift}
+A. Heitmann, ``Arctic Shift: Reddit data archive and API,'' 2026. [Online]. Available: \url{https://github.com/ArthurHeitmann/arctic_shift}
+
+\bibitem{smith2007}
+R. Smith, ``An overview of the Tesseract OCR engine,'' in \emph{Proc. 9th Int. Conf. Document Analysis and Recognition (ICDAR)}, 2007, pp.~629--633.
+
+\bibitem{pedregosa2011}
+F. Pedregosa \emph{et al.}, ``Scikit-learn: Machine learning in Python,'' \emph{J. Mach. Learn. Res.}, vol.~12, pp.~2825--2830, 2011.
+
+\bibitem{altme}
+Alternative.me, ``Crypto Fear \& Greed Index.'' [Online]. Available: \url{https://alternative.me/crypto/fear-and-greed-index/}
+
+\end{thebibliography}
+
+\end{document}

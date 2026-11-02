@@ -1,2 +1,126 @@
-# CS5800-FinalProject-MarketSentiment
+# Be Fearful When Others Are Greedy?
 
+**Predicting stock drawdowns and rebounds from retail investors' Gain and Loss posts on r/wallstreetbets**
+
+CISC 5800 Machine Learning · Fordham University · Rongda Kang
+
+> Picking this up? Start with [HANDOFF.md](HANDOFF.md): current status, decisions, how to run, and next steps.
+
+## Idea
+
+On r/wallstreetbets (WSB), investors post screenshots of their trading results with a **Gain** or **Loss** flair. A pilot around the April 2025 tariff sell-off showed that Gain posts *spiked on crash days*, and most of them were bearish bets paying off (puts, VIX calls, inverse ETFs). So "Gain" does not mean greed: the direction of the position matters.
+
+We combine the flair (gain or loss) with the direction of the position (bullish or bearish) into four classes:
+
+| | Gain | Loss |
+|---|---|---|
+| **Bullish** (calls, long shares) | greed / euphoria | bull capitulation |
+| **Bearish** (puts, shorts, inverse ETFs) | fearful winners | squeezed bears |
+
+and aggregate them into a daily greed–fear index for each stock and for the market.
+
+## Research questions
+
+- **H1 (greed):** abnormally high bullish-gain posting about a stock predicts a higher probability of a large drawdown within 20 trading days.
+- **H2 (fear):** abnormally high bullish-loss and bearish-gain posting predicts a higher probability of a large rebound.
+- **Incremental value:** does the index beat (i) a price-only baseline, (ii) generic text sentiment (VADER/TextBlob), and (iii) a naive gain-share index that ignores direction?
+
+## Pipeline and status
+
+| Step | What | Code | Status |
+|---|---|---|---|
+| 1 | Collect WSB Gain/Loss posts, 2020-01 to 2026-10 (Arctic Shift API) | `src/collect_posts.py` | running |
+| 2 | Extract tickers, align posts to trading days, choose the stock universe | `src/extract_tickers.py` | tested on one month; full run waits for step 1 |
+| 3 | Download daily prices (SPY, QQQ, most-discussed tickers) | `src/download_prices.py` | tested on SPY, QQQ, TSLA; full run waits for step 2 |
+| 4 | Label direction: keyword rules, screenshot OCR, hand-labeled gold set, classifiers | `src/ocr_sample.py` (feasibility test) | OCR tested; rest planned |
+| 5 | Build the greed–fear index | – | planned |
+| 6 | Models and evaluation (walk-forward CV, held-out final year) | – | planned |
+| 7 | Extension: crypto subreddits (stretch goal) | – | planned |
+
+## Repository layout
+
+```
+CS5800-FinalProject-MarketSentiment/
+├── HANDOFF.md           handoff notes: status, decisions, how to run, next steps
+├── src/                 Python code
+│   ├── collect_posts.py     step 1: Reddit post collector
+│   ├── extract_tickers.py   step 2: tickers, trading days, stock universe
+│   ├── download_prices.py   step 3: daily prices
+│   └── ocr_sample.py        step 4: test OCR on a sample of screenshots
+├── tests/               automated tests (no network; mock API and fake price data)
+├── data/                local data, not committed (see data/README.md)
+├── notebooks/           exploration
+├── results/             figures and tables
+│   └── pilot/             daily Gain/Loss counts around the April 2025 sell-off
+├── reports/             final report (IEEE format)
+└── docs/proposal/       project proposal (PDF and LaTeX)
+```
+
+## Setup
+
+Python 3.11 or newer (tested on 3.14).
+
+```bash
+pip install -r requirements.txt
+```
+
+## Step 1: collect the posts
+
+Quick test first (one month, a few minutes). Keep it in its own folder: its weeks start on a different day than the full run's, so sharing a folder would double-count posts.
+
+```bash
+python src/collect_posts.py --start 2025-04-01 --end 2025-05-01 --out data/raw/posts_trial
+```
+
+Full collection (10 to 15 hours). It is safe to stop with Ctrl+C; running the same command again continues where it stopped:
+
+```bash
+python src/collect_posts.py
+```
+
+Output: one JSON Lines file per flair and week in `data/raw/posts/<flair>/`, plus `data/raw/posts/progress.json`. Each line holds the post id, time, title, text, flair, link, image URLs, score, and comment count. Usernames are never stored.
+
+## Step 2: tickers and trading days
+
+```bash
+python src/extract_tickers.py
+```
+
+Finds the tickers in each post and assigns the post to the first NYSE session that closes after it, so posts made after the close, on weekends, or on holidays count toward the next session. It also chooses the stock universe: the 50 most-mentioned stocks in posts before the held-out test year, so the test year cannot influence the choice. Writes `data/interim/posts_aligned.parquet` and `results/tickers/ticker_counts.csv`, plus a random sample for checking by hand.
+
+## Step 3: prices
+
+```bash
+python src/download_prices.py
+```
+
+Saves a daily CSV per ticker in `data/raw/prices/`. Tickers with no usable history, or a history that starts long after their first mention (a sign of a reissued symbol), are listed in `results/tickers/missing_prices.csv`.
+
+## Tests
+
+```bash
+python -m pytest -q tests
+```
+
+The tests need no network. They run the collector against a local mock of the API and check that every post is collected exactly once (including many posts sharing one timestamp), that slow windows are split, that rate limits are respected, that no author fields are saved, and that interrupted runs resume. They also check the ticker rules, trading-day edge cases (the close, holidays, early closes, daylight saving), that the universe ignores the test year, and how prices are saved and flagged.
+
+## Data and responsible use
+
+- Posts are used for non-commercial research only. Raw data stays on the local machine and is not committed; the repository will only contain code, documentation, and aggregated daily counts.
+- Usernames are never stored, and screenshots are processed locally and never redistributed.
+- Arctic Shift is a free community service; the collector pauses between requests and backs off when the server asks it to.
+
+## Schedule
+
+| Week | Dates | Milestones |
+|---|---|---|
+| 1 | Nov 2–8 | Collection script; posts and prices; prototype on Kaggle data |
+| 2 | Nov 9–15 | Tickers, timing alignment, OCR; begin gold-set labeling |
+| 3 | Nov 16–22 | Direction classifier; greed–fear index |
+| 4 | Nov 23–29 | Targets, baselines, walk-forward models |
+| 5 | Nov 30–Dec 6 | Robustness, backtest, figures; crypto extension if time permits |
+| 6 | Dec 7–14 | Presentation (last lecture); final report due Dec 14 |
+
+## AI assistance
+
+In line with the course policy, parts of this project, including the literature search, proposal drafting, and code such as the data collection, ticker extraction, and price scripts and their tests, were developed with help from an AI assistant (Claude). The author reviews and runs all code and is responsible for the analysis and conclusions.
