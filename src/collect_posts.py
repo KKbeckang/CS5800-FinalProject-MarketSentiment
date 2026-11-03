@@ -378,7 +378,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--window-days", type=int, default=7, help="days per query window")
     p.add_argument("--page-size", type=int, default=100, help="posts per request (max 100)")
     p.add_argument("--pause", type=float, default=1.5, help="minimum seconds between requests")
-    p.add_argument("--min-window-hours", type=int, default=6,
+    p.add_argument("--min-window-hours", type=float, default=6,
                    help="smallest window when splitting slow queries")
     p.add_argument("--base-url", default=DEFAULT_BASE_URL)
     return p

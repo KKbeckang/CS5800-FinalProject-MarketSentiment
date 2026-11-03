@@ -67,7 +67,8 @@ def finbert_score(probabilities: pd.DataFrame) -> pd.Series:
 
 
 def run(args: argparse.Namespace) -> int:
-    posts = pd.read_parquet(args.posts, columns=["id", "title", "selftext"])
+    posts = pd.read_parquet(args.posts, columns=["id", "title", "selftext", "trade_date"])
+    posts = posts[(posts["trade_date"] >= pd.Timestamp(args.start)) & (posts["trade_date"] < pd.Timestamp(args.end))]
     texts = [post_text(t, b) for t, b in zip(posts["title"], posts["selftext"])]
     scores = pd.DataFrame({"id": posts["id"], "vader": vader_scores(texts)})
     log(f"VADER: {(scores['vader'] == 0).mean():.1%} of {len(scores):,} posts score exactly neutral.")
@@ -88,6 +89,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--out", default="data/interim/post_sentiment.parquet")
     p.add_argument("--finbert", action="store_true", help="also run FinBERT (needs torch and transformers)")
     p.add_argument("--batch-size", type=int, default=32)
+    p.add_argument("--start", default="2019-10-01", help="first trade date")
+    p.add_argument("--end", default="2027-01-01", help="last trade date, exclusive")
     return p
 
 

@@ -9,6 +9,10 @@ many posts the labeling can read. How much it could read is kept as its own colu
     greed   bullish gains            (H1: predicts large drawdowns)
     fear    bullish losses and bearish gains (H2: predicts large rebounds)
 
+The two parts of fear are kept as columns of their own. A bullish loss may mark
+capitulation, while a bearish gain may instead mean that the bears were right, and
+counting it as fear is an assumption of this project, not an established measure.
+
 Each column is also turned into a z-score against the previous 60 trading days,
 never including the current day. Generic text sentiment, if given, is averaged the
 same way so that all feature groups are built alike.
@@ -35,7 +39,7 @@ from extract_tickers import nyse_sessions
 MARKET_SCOPE = "MARKET"
 Z_WINDOW = 60
 CLASSES = ["bull_gain", "bull_loss", "bear_gain", "bear_loss"]
-Z_COLUMNS = ["greed", "fear", "greed_minus_fear", "gain_share", "log_posts", "coverage"]
+Z_COLUMNS = ["greed", "fear", "greed_minus_fear", "gain_share", "log_posts", "coverage", "bull_loss_share", "bear_gain_share"]
 
 
 def log(msg: str) -> None:
@@ -61,6 +65,9 @@ def daily_counts(posts: pd.DataFrame, sessions: pd.DatetimeIndex) -> pd.DataFram
     keys = posts["direction"] + "_" + outcome
     counts = pd.crosstab(posts["trade_date"], keys)
     wanted = CLASSES + ["unknown_gain", "unknown_loss"]
+    unexpected = set(keys) - set(wanted)
+    if unexpected:  # reindex below would silently drop these posts
+        raise ValueError(f"posts outside the known classes: {sorted(unexpected)}")
     return counts.reindex(index=sessions, columns=wanted, fill_value=0).rename_axis("trade_date").rename_axis(None, axis=1)
 
 
@@ -74,6 +81,8 @@ def add_index_columns(counts: pd.DataFrame) -> pd.DataFrame:
     table["greed"] = (table["bull_gain"] + 0.5) / (known + 2)
     table["fear"] = (table["bull_loss"] + table["bear_gain"] + 1) / (known + 2)
     table["greed_minus_fear"] = table["greed"] - table["fear"]
+    table["bull_loss_share"] = (table["bull_loss"] + 0.5) / (known + 2)  # these two add up to fear
+    table["bear_gain_share"] = (table["bear_gain"] + 0.5) / (known + 2)
     gains = table["bull_gain"] + table["bear_gain"] + table["unknown_gain"]
     table["gain_share"] = (gains + 0.5) / (table["posts"] + 1)  # the naive index, which ignores direction
     table["log_posts"] = np.log1p(table["posts"])

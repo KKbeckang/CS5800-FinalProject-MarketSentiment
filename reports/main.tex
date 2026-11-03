@@ -1,0 +1,184 @@
+% Final report skeleton. Compile on Overleaf (IEEEtran is built in).
+% Every \todo marks something that needs real results or the author's judgment.
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{url}
+
+\newcommand{\todo}[1]{\textbf{[TODO: #1]}}
+
+\begin{document}
+
+\title{Be Fearful When Others Are Greedy? Predicting Stock Drawdowns and Rebounds from Retail Investors' Gain and Loss Posts}
+
+\author{\IEEEauthorblockN{Rongda Kang}
+\IEEEauthorblockA{CISC 5800 Machine Learning\\
+Fordham University, New York, USA\\
+rkang11@fordham.edu}}
+
+\maketitle
+
+\begin{abstract}
+Retail investors on Reddit's r/wallstreetbets (WSB) post screenshots of their trades under ``Gain'' and ``Loss'' flairs. A gain post does not mean greed: during the April 2025 sell-off, gain posts surged because bearish bets were paying off. We combine each post's outcome with the direction of its position, read from its text and its screenshot, into a direction-aware greed--fear index. We test whether the index predicts large drawdowns and rebounds beyond what prices, generic text sentiment, and a direction-blind gain share already reveal, and whether it leads prices or merely echoes them. \todo{State the main result, including if it is null.}
+\end{abstract}
+
+\section{Introduction}
+
+Since 2020, retail investors have become a visible force in U.S. equity markets, and many share their trades on WSB. Social transmission bias holds that investors share successes more eagerly than failures, spreading high-variance, return-chasing strategies~\cite{hirshleifer2020,sui2025}. If bragging spreads euphoria, waves of gain posts may mark local tops; if loss posts pile up, they may mark capitulation and rebounds.
+
+Two problems stand in the way of that test. First, a gain post is not a bullish post: a trader holding puts also posts a gain when the market falls. Second, posts follow prices. A trader celebrates a move that has already happened, so a sentiment index can look predictive only because it stands in for past returns.
+
+This paper makes three contributions: (i)~a reproducible dataset of WSB gain and loss posts from 2020 to 2026, labeled by position direction using text and screenshots; (ii)~a comparison of the direction-aware index with price-only, generic-sentiment, and direction-blind baselines; and (iii)~two-way lead--lag tests that separate a leading signal from a lagging echo. \todo{Revise once the results are known.}
+
+\section{Related Work}
+
+WSB activity has been found to Granger-cause the returns of several assets~\cite{semenova2023}; social contagion on the forum fuels bull runs~\cite{semenova2021}; and WSB research carries information about future returns~\cite{bradley2024}. Related studies link investor sentiment~\cite{baker2006} and attention-induced retail buying~\cite{barber2022} to subsequent returns. The closest study~\cite{semenova2023} filters on the due-diligence flair, infers bullish or bearish opinion from text with a language model, and predicts returns; it does not use gain and loss posts, screenshots, or drawdown and rebound outcomes. On StockTwits, users tag their own posts as bullish or bearish~\cite{cookson2020}; these tags record opinions before the outcome, whereas WSB gain and loss posts document realized results. Public analyses of WSB mostly apply generic tools such as VADER~\cite{hutto2014}; FinBERT~\cite{araci2019} is a finance-tuned alternative, trained on financial news rather than forum slang. To our knowledge, no study has combined the direction of a position with its realized gain or loss. \todo{Check this claim once more before submitting; the check of~\cite{semenova2023} was a term search of its text.}
+
+\section{Data}
+
+\subsection{Posts}
+All posts flaired Gain or Loss from January 2020 to October 2026 come from the Arctic Shift archive~\cite{arcticshift}, \todo{N posts, N Gain, N Loss}. Author fields are never stored. Against a pilot of daily counts, the collection reproduced every day and flair exactly over the 16 days compared. Those pilot counts use UTC days; the day boundary stated in the proposal was incorrect, and all analysis here uses each post's own timestamp.
+
+\subsection{Removed posts and missing images}
+In April 2025, 36.9\% of posts had been removed by moderators, Reddit, or their authors. Their titles and flairs remain, so they stay in the main analysis and are dropped as a robustness check. Screenshots are less durable: in a sample of 50 image posts, 23 images were no longer available, including 10 of 11 from posts their authors deleted. \todo{Replace with the rates from the full collection, by year.} Whether an author deletes a post may depend on what happened afterward, so a screenshot's survival can carry information about the future. Results are therefore also reported using text alone.
+
+\subsection{Prices}
+Daily prices for SPY, QQQ, VIX, and the stock universe come from Yahoo Finance. \todo{List tickers with missing histories and what that implies for survivorship.}
+
+\section{Methods}
+
+\subsection{Trading-day alignment}
+A post belongs to the first NYSE session that closes after it, using exact close times so that early closes and daylight saving are handled. Features use information up to that close, and targets use only later prices. This prevents look-ahead but not reverse causality, which Section~\ref{sec:leadlag} addresses.
+
+\subsection{Tickers and the stock universe}
+Tickers are matched from cashtags, capitalized words, and company names against exchange listings, plus a list of delisted and renamed symbols, with a stoplist for common words. The universe is the 50 most-mentioned stocks in posts before the test year, so the test year cannot influence the choice. \todo{Report accuracy against the hand labels; the target is at least 90\%.}
+
+\subsection{Direction labels}
+The flair gives the outcome, so only the direction must be learned, in three layers. (a)~Positions stated in a screenshot, read with RapidOCR~\cite{rapidocr}. (b)~Keyword rules on the title and then the body. In both, calls and shares are bullish, puts and shorts are bearish, and positions in inverse or volatility products flip, so a VIX call is bearish. A screenshot showing both directions counts as unknown. (c)~TF-IDF classifiers trained on \todo{N} hand-labeled posts fill in undecided posts when confident. Half the gold set is a simple random sample used for all reported scores; the other half oversamples rare kinds of post. The labeling page hid the rules' predictions from the labeler. \todo{Precision, recall, and F1 for each layer and class, and coverage by year.}
+
+\subsection{Greed--fear index}
+For each stock-day and market-day, posts are counted in four classes: bullish gain, bullish loss, bearish gain, and bearish loss. \emph{Greed} is the share of bullish gains and \emph{fear} is the share of bullish losses plus bearish gains, both among posts with a known direction, because a share of all posts would move with labeling coverage. Coverage and post volume are kept as separate controls. Each column is standardized against the previous 60 trading days, excluding the current day.
+
+Counting a bearish gain as fear is our assumption, not an established measure. Studies of option flow find that purchased puts are a small part of option activity~\cite{lakonishok2007} and that a high put-call ratio among buyers opening positions predicts lower returns~\cite{pan2006}. Those studies observe positions being opened, whereas a gain post reports a position that has already paid off. A bearish gain may therefore mark fear, bears who were right, or only the fall itself, and these readings imply different signs for future returns. We therefore also test the two parts of fear, the share of bullish losses and the share of bearish gains, as a secondary family. This choice was fixed after a one-year proof of concept and before any full-sample result was seen. \todo{Check both citations against the full papers.}
+
+\subsection{Targets}
+A large drawdown (rebound) occurs if the lowest (highest) close over the next 20 trading days is at least a threshold below (above) today's close: \todo{final thresholds, proposed as 15\% for stocks and 5\% for SPY, chosen from pre-test data only}.
+
+\subsection{Feature groups}
+(1)~Price: past returns over 1, 5, 20, and 60 days, volatility, volume, RSI, MACD, and VIX. (2)~Price plus generic sentiment, VADER and FinBERT separately. (3)~Price plus a direction-blind gain share. (4)~Price plus the direction-aware index. The main test is nested: does adding the index improve on price, FinBERT, and the gain share together? It asks whether direction adds anything beyond tone and outcome; all other contrasts are secondary, including a group that replaces fear with its two parts. All groups share the same days, aggregation, and standardization, and tickers read from screenshots are available to every group, so that direction cannot win merely by reaching more posts.
+
+\subsection{Leading signal or lagging echo}\label{sec:leadlag}
+Each index column is tested in both directions in the sense of Granger~\cite{granger1969}. The forward test asks whether lags of the index predict future returns given past returns over 1, 5, 20, and 60 days, volatility, and VIX. The reverse test asks whether lags of returns predict the index given its own lags. Each column's verdict uses one lag order per direction, chosen by BIC among 1, 5, 10, and 20. Criteria were fixed in advance: forward only is \emph{leading}, both is \emph{feedback}, reverse only is an \emph{echo}, and neither is \emph{none}. A significant reverse test is not a failure in itself, since the contrarian hypotheses expect the index to follow prices; the question is whether anything remains after the controls.
+
+The test statistic is a Wald statistic with Newey--West standard errors~\cite{newey1987}, but its p-value comes from circular shifts of the index, which preserve its autocorrelation and break any real link to prices. Asymptotic p-values were not usable: in simulations of independent series, the nominal 5\% test rejected 100\% of the time at 189 days and 20 lags, and 23\% of the time at 1,700 days. Yes/no outcomes use a likelihood-ratio statistic in the same way. Holm's procedure~\cite{holm1979} corrects across columns and horizons; the two parts of fear form a separate family, so testing them leaves the main results unchanged. Shifts are drawn without repeats, so a short series cannot report a p-value finer than its distinct shifts allow. For stocks, returns are measured against the market, standard errors are clustered by date, and every stock's index is shifted by the same amount, which keeps the dependence across stocks. Clustering by stock as well was not usable: with few stocks the two-way covariance matrix was not positive definite. In simulations with a known answer, pure echoes of past prices were not classified as leading once these controls were in place, including an echo of moves weeks old that did look predictive with only a one-day control. These tests show predictive precedence, not causation.
+
+\subsection{Reading a null result}
+A null result is a real possibility, and its readings were fixed in advance. A significant reverse test without a significant forward test means an \emph{echo}: posts reflect how retail traders respond to prices but add nothing about the future. If neither test is significant and the intervals are narrow, the index is \emph{noise} with respect to prices. If the intervals are wide, the data cannot tell. We therefore report the largest improvement the bootstrap interval allows, and label accuracy on the gold set, since labeling error would weaken any link. Any later change of target or sample is labeled exploratory, uses pre-test data only, and is reported in full. In order of priority, these are how retail traders react to price moves, realized volatility~\cite{antweiler2004}, and extreme days or retail-dominated stocks. The held-out year is not used to choose among them. \todo{Check the volatility result against the full paper.}
+
+\subsection{Models and validation}
+L1- and L2-penalized logistic regression, an RBF-kernel SVM, and a multilayer perceptron, implemented with scikit-learn~\cite{pedregosa2011}, are evaluated with expanding-window walk-forward validation. Outcomes look 20 trading days ahead, so a 20-day embargo separates training from validation~\cite{lopezdeprado2018}. The final year (November 2025 to October 2026) is held out and used once. Performance is measured with ROC-AUC, PR-AUC, and calibration, and differences between groups with a block bootstrap~\cite{kunsch1989} that respects autocorrelation.
+
+\section{Results}
+
+\subsection{Labeling quality}
+\todo{Table: precision, recall, F1, coverage. Agreement between text and screenshots.}
+
+\subsection{The index around market events}
+\todo{Figure: index and SPY. Do bearish gains explain the April 2025 surge?}
+
+\subsection{Does generic sentiment see direction?}
+\todo{Correlation of FinBERT and VADER with flair and with direction, on the gold set. A one-month exploratory look suggested they track the flair, not the direction, and FinBERT read most posts as neutral; confirm on the full data with validated labels.}
+
+\subsection{Leading or echo}
+\todo{Table of verdicts for market and stocks. Figure: correlation with returns from 20 days before to 20 days after.}
+
+\subsection{Predicting drawdowns and rebounds}
+\todo{Table: ROC-AUC and PR-AUC by group and model, with intervals. The main nested contrast first. Calibration figure. Test-year results, run once.}
+
+\subsection{Robustness}
+\todo{Without the early-2021 GameStop episode; without removed posts; text only; fresh versus stale screenshots; options versus shares; other thresholds and horizons.}
+
+\subsection{Contrarian backtest}
+\todo{Net of costs, for interpretation only.}
+
+\section{Discussion and Limitations}
+\todo{Interpret the results; a null result, that posting merely echoes prices, is a valid finding.} Known limitations: direction is unknown for many posts, and the posts whose direction can be read are not a random sample; surviving screenshots may be selected on later outcomes; delisted stocks may lack prices, a survivorship bias; scores and comment counts reflect archive time and are not used as features; FinBERT was not trained on WSB slang, so beating it does not mean beating every text model; and Granger tests cannot rule out a common driver.
+
+\section{Conclusion}
+\todo{Write last.}
+
+\section*{Acknowledgment}
+An AI assistant (Claude) was used to help search the literature, draft the proposal and parts of this report, and write code for the data pipeline, statistical tests, and models. The author reviewed and ran the code, produced the hand labels, and is responsible for the analysis and conclusions.
+
+\begin{thebibliography}{99}
+
+\bibitem{hirshleifer2020}
+D. Hirshleifer, ``Presidential address: Social transmission bias in economics and finance,'' \emph{J. Finance}, vol.~75, no.~4, pp.~1779--1831, 2020.
+
+\bibitem{sui2025}
+P. Sui and B. Wang, ``Social transmission bias: Evidence from an online investor platform,'' \emph{Rev. Finance}, vol.~29, no.~6, pp.~1663--1697, 2025.
+
+\bibitem{semenova2023}
+V. Semenova, D. Gorduza, W. Wildi, X. Dong, and S. Zohren, ``Wisdom of the crowds or ignorance of the masses? A data-driven guide to WSB,'' arXiv:2308.09485, 2023.
+
+\bibitem{semenova2021}
+V. Semenova and J. Winkler, ``Reddit's self-organised bull runs: Social contagion and asset prices,'' arXiv:2104.01847, 2021.
+
+\bibitem{bradley2024}
+D. Bradley, J. Hanousek~Jr., R. Jame, and Z. Xiao, ``Place your bets? The value of investment research on Reddit's WallStreetBets,'' \emph{Rev. Financial Studies}, vol.~37, no.~5, pp.~1409--1459, 2024.
+
+\bibitem{baker2006}
+M. Baker and J. Wurgler, ``Investor sentiment and the cross-section of stock returns,'' \emph{J. Finance}, vol.~61, no.~4, pp.~1645--1680, 2006.
+
+\bibitem{barber2022}
+B. M. Barber, X. Huang, T. Odean, and C. Schwarz, ``Attention-induced trading and returns: Evidence from Robinhood users,'' \emph{J. Finance}, vol.~77, no.~6, pp.~3141--3190, 2022.
+
+\bibitem{pan2006}
+J. Pan and A. M. Poteshman, ``The information in option volume for future stock prices,'' \emph{Rev. Financial Studies}, vol.~19, no.~3, pp.~871--908, 2006.
+
+\bibitem{lakonishok2007}
+J. Lakonishok, I. Lee, N. D. Pearson, and A. M. Poteshman, ``Option market activity,'' \emph{Rev. Financial Studies}, vol.~20, no.~3, pp.~813--857, 2007.
+
+\bibitem{antweiler2004}
+W. Antweiler and M. Z. Frank, ``Is all that talk just noise? The information content of Internet stock message boards,'' \emph{J. Finance}, vol.~59, no.~3, pp.~1259--1294, 2004.
+
+\bibitem{hutto2014}
+C. J. Hutto and E. Gilbert, ``VADER: A parsimonious rule-based model for sentiment analysis of social media text,'' in \emph{Proc. Int. AAAI Conf. Web and Social Media (ICWSM)}, 2014.
+
+\bibitem{araci2019}
+D. Araci, ``FinBERT: Financial sentiment analysis with pre-trained language models,'' arXiv:1908.10063, 2019.
+
+\bibitem{cookson2020}
+J. A. Cookson and M. Niessner, ``Why don't we agree? Evidence from a social network of investors,'' \emph{J. Finance}, vol.~75, no.~1, pp.~173--228, 2020.
+
+\bibitem{arcticshift}
+A. Heitmann, ``Arctic Shift: Reddit data archive and API,'' 2026. [Online]. Available: \url{https://github.com/ArthurHeitmann/arctic_shift}
+
+\bibitem{rapidocr}
+RapidAI, ``RapidOCR.'' [Online]. Available: \url{https://github.com/RapidAI/RapidOCR}
+
+\bibitem{granger1969}
+C. W. J. Granger, ``Investigating causal relations by econometric models and cross-spectral methods,'' \emph{Econometrica}, vol.~37, no.~3, pp.~424--438, 1969.
+
+\bibitem{newey1987}
+W. K. Newey and K. D. West, ``A simple, positive semi-definite, heteroskedasticity and autocorrelation consistent covariance matrix,'' \emph{Econometrica}, vol.~55, no.~3, pp.~703--708, 1987.
+
+\bibitem{holm1979}
+S. Holm, ``A simple sequentially rejective multiple test procedure,'' \emph{Scand. J. Statist.}, vol.~6, no.~2, pp.~65--70, 1979.
+
+\bibitem{lopezdeprado2018}
+M. L\'opez de Prado, \emph{Advances in Financial Machine Learning}. Hoboken, NJ, USA: Wiley, 2018.
+
+\bibitem{kunsch1989}
+H. R. K\"unsch, ``The jackknife and the bootstrap for general stationary observations,'' \emph{Ann. Statist.}, vol.~17, no.~3, pp.~1217--1241, 1989.
+
+\bibitem{pedregosa2011}
+F. Pedregosa \emph{et al.}, ``Scikit-learn: Machine learning in Python,'' \emph{J. Mach. Learn. Res.}, vol.~12, pp.~2825--2830, 2011.
+
+\end{thebibliography}
+
+\end{document}

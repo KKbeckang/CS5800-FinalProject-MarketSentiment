@@ -74,6 +74,22 @@ def test_collects_every_post_once_and_resumes(tmp_path, after_inclusive):
         mock.stop()
 
 
+@pytest.mark.parametrize("min_window_hours, exit_code", [("6", 1), ("0.25", 0)])
+def test_window_can_split_below_an_hour_for_the_heaviest_stretch(tmp_path, min_window_hours, exit_code):
+    posts = make_posts(START, END, {"Gain": 300})
+    mock = MockArcticShift(posts, after_inclusive=True, rate_limit_every=0)
+    mock._too_heavy = lambda after, before: before - after > 1800  # only half an hour at a time gets through
+    base = mock.start()
+    try:
+        args = collect_posts.build_parser().parse_args([
+            "--start", "2021-01-04", "--end", "2021-01-05", "--flairs", "Gain", "--min-window-hours", min_window_hours,
+            "--out", str(tmp_path), "--pause", "0", "--base-url", base,
+        ])
+        assert collect_posts.run(args) == exit_code
+    finally:
+        mock.stop()
+
+
 def test_failed_window_is_recorded_and_retried(tmp_path):
     posts = make_posts(START, END, {"Gain": 300})
     mock = MockArcticShift(posts, after_inclusive=True, rate_limit_every=0)

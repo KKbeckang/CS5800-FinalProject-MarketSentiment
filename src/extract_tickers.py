@@ -43,6 +43,11 @@ import requests
 SYMBOL_BASE_URL = "https://www.nasdaqtrader.com/dynamic/SymDir"
 SYMBOL_FILES = {"nasdaqlisted.txt": "Symbol", "otherlisted.txt": "ACT Symbol"}
 
+# The API's flair filter matches words, so it also returns "Gain | NFLX" (common in
+# spring 2022) and "Verified Gain" (from late 2025). Both are plain trade reports.
+# The symbol in the flair is not used: some look like noise, such as "Loss | PL".
+PLAIN_FLAIR = re.compile(r"(?:Verified )?(Gain|Loss)(?: \| .+)?")
+
 # Old symbols of companies that are still in the sample under a new one.
 RENAMED = {
     "FB": "META", "SQ": "XYZ", "CCIV": "LCID", "DWAC": "DJT", "IPOE": "SOFI",
@@ -230,6 +235,12 @@ def assign_trade_dates(created_utc: np.ndarray, sessions: pd.DatetimeIndex, clos
 # Main table
 # ---------------------------------------------------------------------------
 
+def flair_outcome(flair) -> str | None:
+    """Gain or Loss, or None for a free-form flair such as "Gain?" that is not a plain trade report."""
+    match = PLAIN_FLAIR.fullmatch(flair) if isinstance(flair, str) else None
+    return match.group(1) if match else None
+
+
 def load_posts(folder: Path) -> pd.DataFrame:
     """Read every weekly file, keeping one copy of each post."""
     records: list[dict] = []
@@ -250,7 +261,7 @@ def build_table(posts: pd.DataFrame, symbols: set[str]) -> pd.DataFrame:
         "id": posts["id"],
         "created_utc": posts["created_utc"].astype("int64"),
         "trade_date": assign_trade_dates(posts["created_utc"].to_numpy(dtype=np.int64), sessions, closes),
-        "flair": posts["link_flair_text"],
+        "flair": posts["link_flair_text"].map(flair_outcome),
         "title": posts["title"],
         "selftext": posts["selftext"],
         "image_urls": posts["image_urls"],
@@ -286,6 +297,9 @@ def run(args: argparse.Namespace) -> int:
     log(f"{len(posts):,} posts, {len(symbols):,} accepted symbols.")
 
     table = build_table(posts, symbols)
+    free_form = table["flair"].isna()
+    table = table[~free_form].reset_index(drop=True)
+    log(f"Dropped {free_form.sum():,} posts with a free-form flair.")
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     table.to_parquet(out, index=False)

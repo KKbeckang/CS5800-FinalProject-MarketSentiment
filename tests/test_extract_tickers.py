@@ -95,6 +95,16 @@ def test_universe_ignores_test_year_and_etfs():
     assert counts.loc["AAA", "posts_before_test"] == 2 and counts.loc["CCC", "posts"] == 3
 
 
+@pytest.mark.parametrize("flair, outcome", [
+    ("Gain", "Gain"), ("Loss", "Loss"), ("Gain | NFLX", "Gain"), ("Loss | BRK.B", "Loss"),
+    ("Verified Gain", "Gain"), ("Verified Loss", "Loss"),
+    ("Gain?", None), ("What are your Gains?!", None), ("Incredibly dumb loss", None),
+    ("Tech Support / Loss ", None), ("Loss | ", None), (None, None),
+])
+def test_flair_outcome_keeps_plain_trade_reports(flair, outcome):
+    assert et.flair_outcome(flair) == outcome
+
+
 def test_load_posts_drops_duplicates_across_files(tmp_path):
     for name in ("a", "b"):
         folder = tmp_path / "Gain"

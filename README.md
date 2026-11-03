@@ -22,24 +22,25 @@ and aggregate them into a daily greed–fear index for each stock and for the ma
 ## Research questions
 
 - **H1 (greed):** abnormally high bullish-gain posting about a stock predicts a higher probability of a large drawdown within 20 trading days.
-- **H2 (fear):** abnormally high bullish-loss and bearish-gain posting predicts a higher probability of a large rebound.
+- **H2 (fear):** abnormally high bullish-loss and bearish-gain posting predicts a higher probability of a large rebound. Counting a winning put as fear is our assumption: it may instead mean the bears were right, or only that the market fell. So the two parts of fear are also tested separately, as a secondary family, with no assumed sign.
 - **Incremental value:** does the index beat (i) a price-only baseline, (ii) generic text sentiment (VADER, FinBERT), and (iii) a naive gain-share index that ignores direction? The main test is nested: does direction add to price, FinBERT, and the naive index together?
 - **Leading signal or lagging echo:** posts often follow the move they celebrate. Two-way Granger-style tests check whether the index predicts future returns once past returns, volatility, and VIX are held constant, and whether past returns predict the index. This shows predictive precedence, not causation, and an echo would be a valid result.
+- **If nothing predicts:** the possible readings (echo, noise, or too little data to tell) and the fallback directions were written down before any full-sample result. See [HANDOFF.md](HANDOFF.md), section 2.
 
 ## Pipeline and status
 
 | Step | What | Code | Status |
 |---|---|---|---|
-| 1 | Collect WSB Gain/Loss posts, 2020-01 to 2026-10 (Arctic Shift API) | `src/collect_posts.py` | running |
-| 2 | Extract tickers, align posts to trading days, choose the stock universe | `src/extract_tickers.py` | tested on one month; full run waits for step 1 |
-| 3 | Download daily prices (SPY, QQQ, VIX, most-discussed tickers) | `src/download_prices.py` | tested on SPY, QQQ, TSLA; full run waits for step 2 |
-| 4 | Label direction: keyword rules, screenshot OCR, hand-labeled gold set, classifiers | `src/label_direction.py`, `src/ocr_posts.py`, `src/parse_screenshots.py`, `src/make_gold_sample.py` | rules, OCR, and labeling page tried on real posts; gold set and classifier planned |
-| 5 | Build the greed–fear index and the text sentiment baselines (VADER, FinBERT) | `src/build_index.py`, `src/text_sentiment.py` | sentiment run on one month; index tested on simulated data |
-| 6 | Test whether the index leads prices or echoes them | `src/lead_lag.py` | written, tested on simulated data |
-| 7 | Models and evaluation (walk-forward CV with an embargo, held-out final year) | `src/train_models.py` | written, tested on simulated data |
+| 1 | Collect WSB Gain/Loss posts, 2020-01 to 2026-10 (Arctic Shift API) | `src/collect_posts.py`, `src/merge_heavy_weeks.py` | done: 329,020 posts |
+| 2 | Extract tickers, align posts to trading days, choose the stock universe | `src/extract_tickers.py` | run on all posts; the universe still needs checking by hand |
+| 3 | Download daily prices (SPY, QQQ, VIX, most-discussed tickers) | `src/download_prices.py` | run for 12 tickers; full run waits for the universe check |
+| 4 | Label direction: keyword rules, screenshot OCR, hand-labeled gold set, classifiers | `src/label_direction.py`, `src/ocr_posts.py`, `src/parse_screenshots.py`, `src/make_gold_sample.py`, `src/train_direction.py` | full OCR done (180,372 posts with images; at least one image still online for 60.2%); rules and OCR not yet validated against hand labels; classifier waits for the gold set |
+| 5 | Build the greed–fear index and the text sentiment baselines (VADER, FinBERT) | `src/build_index.py`, `src/text_sentiment.py` | run on the proof-of-concept window |
+| 6 | Test whether the index leads prices or echoes them | `src/lead_lag.py` | run on the proof-of-concept window; too short for a verdict |
+| 7 | Models and evaluation (walk-forward CV with an embargo, held-out final year) | `src/train_models.py` | run on the proof-of-concept window; too few events to interpret |
 | 8 | Extension: crypto subreddits (stretch goal) | – | planned |
 
-Before the full run, the whole pipeline is proved on one window (2024-10 to 2025-10, market and TSLA, text rules only). See [HANDOFF.md](HANDOFF.md).
+Before the full run, the whole pipeline was proved on one window (2024-10 to 2025-10, the market and 9 stocks, with and without OCR). That checks the pipeline and supports no conclusions. See [HANDOFF.md](HANDOFF.md).
 
 ## Repository layout
 
@@ -48,6 +49,7 @@ CS5800-FinalProject-MarketSentiment/
 ├── HANDOFF.md           handoff notes: status, decisions, how to run, next steps
 ├── src/                 Python code
 │   ├── collect_posts.py     step 1: Reddit post collector
+│   ├── merge_heavy_weeks.py step 1: merge weeks collected one day at a time
 │   ├── extract_tickers.py   step 2: tickers, trading days, stock universe
 │   ├── download_prices.py   step 3: daily prices
 │   ├── ocr_sample.py        step 4: test OCR on a sample of screenshots
@@ -55,6 +57,7 @@ CS5800-FinalProject-MarketSentiment/
 │   ├── parse_screenshots.py step 4: positions and dates from OCR text
 │   ├── label_direction.py   step 4: bullish or bearish, from screenshots and text
 │   ├── make_gold_sample.py  step 4: draw posts and build the hand-labeling page
+│   ├── train_direction.py   step 4: classifier trained on the hand labels
 │   ├── text_sentiment.py    step 5: generic text sentiment baselines (VADER, FinBERT)
 │   ├── build_index.py       step 5: daily greed and fear index
 │   ├── lead_lag.py          step 6: does the index lead prices or echo them?
@@ -84,11 +87,13 @@ Quick test first (one month, a few minutes). Keep it in its own folder: its week
 python src/collect_posts.py --start 2025-04-01 --end 2025-05-01 --out data/raw/posts_trial
 ```
 
-Full collection (10 to 15 hours). It is safe to stop with Ctrl+C; running the same command again continues where it stopped:
+Full collection (under a day; early 2021 is the slow part). It is safe to stop with Ctrl+C; running the same command again continues where it stopped:
 
 ```bash
 python src/collect_posts.py
 ```
+
+Three GameStop weeks kept timing out even after splitting, so they were collected one day at a time and merged. The commands are at the top of `src/merge_heavy_weeks.py`.
 
 Output: one JSON Lines file per flair and week in `data/raw/posts/<flair>/`, plus `data/raw/posts/progress.json`. Each line holds the post id, time, title, text, flair, link, image URLs, score, and comment count. Usernames are never stored.
 

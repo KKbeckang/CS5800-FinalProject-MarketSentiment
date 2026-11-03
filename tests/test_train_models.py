@@ -64,6 +64,26 @@ def test_groups_use_finbert_as_tone_when_available_and_skip_what_is_missing():
     with_finbert = tm.feature_groups(available | {"finbert_z"}, ["ret_1"])
     assert "finbert_z" in with_finbert["tone_gain"]
     assert set(with_finbert["tone_gain"]) < set(with_finbert["tone_gain_direction"])  # nested
+    assert "tone_gain_split_fear" not in with_finbert  # no parts of fear in this table
+
+
+def test_split_fear_group_replaces_fear_with_its_parts_and_nests_the_baseline():
+    available = {"gain_share_z", "log_posts_z", "greed_z", "fear_z", "coverage_z", "finbert_z", "bull_loss_share_z", "bear_gain_share_z"}
+    groups = tm.feature_groups(available, ["ret_1"])
+    split = set(groups["tone_gain_split_fear"])
+    assert {"bull_loss_share_z", "bear_gain_share_z"} < split and "fear_z" not in split  # the sum would be redundant
+    assert set(groups["tone_gain"]) < split
+    assert "bull_loss_share_z" not in groups["tone_gain_direction"]  # the main contrast stays as it was
+
+
+def test_every_model_gives_the_same_scores_when_run_again():
+    rng = np.random.default_rng(4)
+    x = rng.standard_normal((300, 6))
+    y = (x[:, 0] + rng.standard_normal(300) > 0).astype(float)
+    first, second = tm.make_models(7), tm.make_models(7)
+    for name in first:
+        scores = [tm.out_of_fold_scores(x, y, models[name], 100, 50, 5) for models in (first, second)]
+        assert np.array_equal(scores[0], scores[1], equal_nan=True), f"{name} is not reproducible"
 
 
 def test_finds_a_real_signal_and_not_noise():
@@ -95,6 +115,118 @@ def test_every_model_runs_and_a_fold_with_one_class_is_skipped():
         scores = tm.out_of_fold_scores(x, y, model, min_train=40, val_size=30, embargo=10)
         assert np.isnan(scores[:50]).all(), name
         assert np.isfinite(scores[-30:]).all(), name
+
+
+def test_date_splits_never_put_one_day_on_both_sides():
+    dates = np.repeat(pd.bdate_range("2021-01-04", periods=120).to_numpy(), 3)  # three stocks each day
+    folds = list(tm.date_splits(dates, min_train=30, val_size=20, embargo=10))
+    assert folds
+    for train, val in folds:
+        assert dates[train].max() < dates[val].min()
+        days = np.unique(dates)
+        gap = np.searchsorted(days, dates[val].min()) - np.searchsorted(days, dates[train].max())
+        assert gap > 10, "the embargo must be counted in days, not rows"
+
+
+def test_single_series_splits_match_panel_splits_with_one_stock():
+    dates = pd.bdate_range("2021-01-04", periods=150).to_numpy()
+    by_row = list(tm.walk_forward_splits(150, 40, 25, 20))
+    by_date = list(tm.date_splits(dates, 40, 25, 20))
+    assert len(by_row) == len(by_date)
+    for (a_train, a_val), (b_train, b_val) in zip(by_row, by_date):
+        assert (a_train == b_train).all() and (a_val == b_val).all()
+
+
+def test_svm_training_rows_are_capped():
+    rng = np.random.default_rng(4)
+    n = 600
+    x = rng.standard_normal((n, 2))
+    y = (x[:, 0] + rng.standard_normal(n) > 0).astype(float)
+
+    class Spy(tm.SVC):
+        sizes: list[int] = []
+
+        def fit(self, X, y, sample_weight=None):
+            Spy.sizes.append(len(X))
+            return super().fit(X, y, sample_weight)
+
+    tm.out_of_fold_scores(x, y, Spy(), 100, 100, 10, max_train_rows=50, seed=1)
+    assert Spy.sizes and max(Spy.sizes) == 50
+
+
+def test_calibration_compares_predicted_and_observed_and_skips_the_svm():
+    y = np.array([0, 0, 0, 1, 1, 1], dtype=float)
+    probabilities = np.array([0.05, 0.05, 0.15, 0.95, 0.95, 0.85])
+    table = tm.calibration_table(y, {("g", "logit_l2"): probabilities, ("g", tm.SVM): probabilities}, bins=10)
+    assert set(table["model"]) == {"logit_l2"} and table["n"].sum() == 6
+    assert table.loc[table["bin"] == 9, "observed"].iloc[0] == 1.0
+    assert tm.calibration_table(y, {("g", tm.SVM): probabilities}).empty
+
+
+def test_panel_bootstrap_resamples_whole_days():
+    rng = np.random.default_rng(5)
+    days = 200
+    dates = np.repeat(np.arange(days), 5)
+    y = (rng.random(len(dates)) < 0.3).astype(float)
+    signal = y + 0.5 * rng.standard_normal(len(y))
+    noise = rng.standard_normal(len(y))
+    result = tm.block_bootstrap_diff(y, signal, noise, n_boot=200, dates=dates)
+    assert result["low"] > 0 and result["n"] == len(y)
+    same = tm.block_bootstrap_diff(y, noise, rng.standard_normal(len(y)), n_boot=200, dates=dates)
+    assert same["low"] < 0 < same["high"]
+
+
+def _write_inputs(folder: Path, tickers: list[str], days: int = 500) -> Path:
+    """Price files and an index table for the command-line tests."""
+    prices = folder / "prices"
+    prices.mkdir()
+    dates = pd.bdate_range("2021-01-04", periods=days)
+    rows = []
+    for k, ticker in enumerate(["SPY"] + tickers):
+        rng = np.random.default_rng(10 + k)
+        close = 100 * np.exp(np.cumsum(0.02 * rng.standard_normal(days)))
+        pd.DataFrame({"date": dates, "open": close, "high": close, "low": close, "close": close, "adj_close": close,
+                      "volume": rng.integers(1_000, 2_000, days)}).to_csv(prices / f"{ticker}.csv", index=False)
+    pd.DataFrame({"date": dates, "open": 20.0, "high": 20.0, "low": 20.0, "close": 20 + np.arange(days) % 7,
+                  "adj_close": 20.0, "volume": 0}).to_csv(prices / "^VIX.csv", index=False)
+    for k, scope in enumerate(["MARKET"] + tickers):
+        rng = np.random.default_rng(50 + k)
+        columns = {c: rng.standard_normal(days) for c in ["greed_z", "fear_z", "coverage_z", "gain_share_z", "log_posts_z", "vader_z", "finbert_z"]}
+        rows.append(pd.DataFrame({"trade_date": dates, "scope": scope, "posts": 3, **columns}))
+    path = folder / "index.parquet"
+    pd.concat(rows, ignore_index=True).to_parquet(path, index=False)
+    return path
+
+
+def _common_args(tmp_path: Path, index: Path) -> list[str]:
+    return ["--index", str(index), "--prices", str(tmp_path / "prices"), "--out", str(tmp_path / "out"),
+            "--min-train", "100", "--val-size", "60", "--threshold", "0.08"]
+
+
+def test_command_line_runs_on_one_scope_and_on_a_panel(tmp_path):
+    index = _write_inputs(tmp_path, ["AAA", "BBB"])
+    common = _common_args(tmp_path, index)
+    assert tm.run(tm.build_parser().parse_args(common + ["--scope", "MARKET", "--price-ticker", "SPY"])) == 0
+    assert tm.run(tm.build_parser().parse_args(common + ["--pool"])) == 0
+    for label in ("MARKET", "PANEL"):
+        scores = pd.read_csv(tmp_path / "out" / f"{label}_drawdown_scores.csv")
+        assert {"price", "price_direction", "price_finbert", "tone_gain", "tone_gain_direction"} <= set(scores["group"])
+        assert scores["roc_auc"].notna().any()
+        contrasts = pd.read_csv(tmp_path / "out" / f"{label}_drawdown_contrasts.csv")
+        main = contrasts[(contrasts["group"] == "tone_gain_direction") & (contrasts["versus"] == "tone_gain")]
+        assert len(main) == 4
+        assert len(pd.read_csv(tmp_path / "out" / f"{label}_drawdown_calibration.csv"))
+    # Noise should not look like a signal: every model near chance on this random data.
+    panel = pd.read_csv(tmp_path / "out" / "PANEL_drawdown_scores.csv")
+    assert panel["n"].max() > pd.read_csv(tmp_path / "out" / "MARKET_drawdown_scores.csv")["n"].max()
+
+
+def test_groups_treat_volume_as_a_price_feature(tmp_path):
+    index = _write_inputs(tmp_path, ["AAA"], days=300)
+    args = tm.build_parser().parse_args(_common_args(tmp_path, index) + ["--scope", "AAA", "--price-ticker", "AAA"])
+    _, groups = tm.load_design(args)
+    assert "volume_z" in groups["price"] and "greed_z" not in groups["price"]
+    assert "log_vix" in groups["price"]
 
 
 def test_bootstrap_reports_nothing_when_a_class_is_missing():

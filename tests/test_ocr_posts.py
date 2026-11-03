@@ -76,10 +76,39 @@ def test_gone_images_are_recorded_and_network_trouble_is_retried(tmp_path):
     found = _results(out)
     assert found["ok"] == {"id": "ok", "n_urls": 1, "n_read": 1, "text": "NVDA $110 Call"}
     assert found["gone"]["n_read"] == 0 and found["gone"]["text"] == ""
-    assert found["notimage"]["n_read"] == 0
     assert found["bad"]["n_read"] == 0  # an unreadable file does not stop the run
-    assert set(found) == {"ok", "gone", "notimage", "bad"}
-    assert counts["retry_later"] == 3
+    assert set(found) == {"ok", "gone", "bad"}
+    assert counts["retry_later"] == 4
+
+
+def test_being_blocked_is_never_recorded_as_a_missing_image(tmp_path):
+    """A block or login wall must leave the post to be retried, or its data would be lost for good."""
+    out = tmp_path / "ocr.jsonl"
+    session = FakeSession({"a": FakeResponse(403), "b": FakeResponse(401), "c": FakeResponse(451),
+                           "d": FakeResponse(200, kind="text/html", content=b"<html>please log in</html>")})
+    _process(_posts({"p1": ["a"], "p2": ["b"], "p3": ["c"], "p4": ["d"]}), out, session)
+    assert _results(out) == {}
+
+
+def test_run_stops_when_the_host_keeps_refusing_and_keeps_what_it_has(tmp_path):
+    out = tmp_path / "ocr.jsonl"
+    rows = {"good": ["ok"]} | {f"p{i}": [f"u{i}"] for i in range(20)}
+    responses = {"ok": FakeResponse(200, content=b"x")} | {f"u{i}": FakeResponse(403) for i in range(20)}
+    session = FakeSession(responses)
+    with pytest.raises(op.HostRefusing):
+        _process(_posts(rows), out, session)
+    assert set(_results(out)) == {"good"}
+    # Batches of 2, so it stops after the third bad batch rather than trying all 21 posts.
+    assert len(session.requests) < 10
+
+
+def test_scattered_refusals_do_not_stop_the_run(tmp_path):
+    out = tmp_path / "ocr.jsonl"
+    rows = {f"p{i}": [f"u{i}"] for i in range(12)}
+    # Every other batch of 2 is refused; never three in a row.
+    responses = {f"u{i}": FakeResponse(403) if (i // 2) % 2 else FakeResponse(200, content=b"x") for i in range(12)}
+    counts = _process(_posts(rows), out, FakeSession(responses))
+    assert counts["recorded"] == 6 and counts["retry_later"] == 6
 
 
 def test_a_second_run_only_retries_what_was_not_recorded(tmp_path):

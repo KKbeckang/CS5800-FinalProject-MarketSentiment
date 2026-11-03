@@ -10,16 +10,23 @@ values would otherwise be compared on an easier or harder sample. Differences co
 with confidence intervals from a block bootstrap, which respects autocorrelation.
 
 The main contrast is nested: does direction add to price, tone, and the naive gain
-share? Other contrasts are secondary. The default end date leaves out the test year.
+share? Other contrasts are secondary, including whether splitting fear into its two
+parts changes the answer. The default end date leaves out the test year.
+
+With --pool, all stocks in the index table are stacked into one panel. Time is then
+split by date, so one day never ends up on both sides of a split, and the bootstrap
+resamples whole days. An RBF SVM slows sharply with rows, so its training set is capped.
 
 Example
 -------
     python src/train_models.py --scope MARKET --price-ticker SPY --threshold 0.05
+    python src/train_models.py --pool --threshold 0.15
 
 Output
 ------
-    results/models/<scope>_<target>_scores.csv      ROC-AUC, PR-AUC, and Brier score per group and model
-    results/models/<scope>_<target>_contrasts.csv   differences in ROC-AUC, with confidence intervals
+    results/models/<scope>_<target>_scores.csv        ROC-AUC, PR-AUC, and Brier score per group and model
+    results/models/<scope>_<target>_contrasts.csv     differences in ROC-AUC, with confidence intervals
+    results/models/<scope>_<target>_calibration.csv   predicted against observed rates, for probability models
 """
 from __future__ import annotations
 
@@ -38,13 +45,14 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVC
 
 from build_index import rolling_z
-from lead_lag import VOLATILITY_WINDOW, future_extremes
+from lead_lag import FEAR_PARTS, VOLATILITY_WINDOW, future_extremes
 
 TARGETS = {"drawdown": ("max_drawdown", -1), "rebound": ("max_runup", 1)}
 PRICE_FEATURES = ["ret_1", "ret_5", "ret_20", "ret_60", "vol", "volume_z", "rsi", "macd"]
 HEAT = ["log_posts_z"]
 NAIVE = ["gain_share_z"] + HEAT
 DIRECTION = ["greed_z", "fear_z", "coverage_z"] + HEAT
+SPLIT_FEAR = ["greed_z"] + FEAR_PARTS + ["coverage_z"] + HEAT
 
 
 def log(msg: str) -> None:
@@ -89,19 +97,22 @@ def feature_groups(available: set[str], price_columns: list[str]) -> dict[str, l
     if tone:
         groups["tone_gain"] = [tone] + NAIVE
         groups["tone_gain_direction"] = [tone] + NAIVE + [c for c in DIRECTION if c not in NAIVE]
+        groups["tone_gain_split_fear"] = [tone] + NAIVE + [c for c in SPLIT_FEAR if c not in NAIVE]
     return {name: price_columns + extra for name, extra in groups.items()
             if all(column in available for column in extra)}
 
 
 CONTRASTS = [("tone_gain_direction", "tone_gain"), ("price_direction", "price_gain"),
-             ("price_direction", "price"), ("price_direction", "price_vader"), ("price_direction", "price_finbert")]
+             ("price_direction", "price"), ("price_direction", "price_vader"), ("price_direction", "price_finbert"),
+             ("tone_gain_split_fear", "tone_gain"), ("tone_gain_split_fear", "tone_gain_direction")]
+SVM = "svm_rbf"
 
 
 def make_models(seed: int) -> dict:
     return {
         "logit_l2": LogisticRegression(C=1.0, max_iter=2000),
-        "logit_l1": LogisticRegression(C=0.5, l1_ratio=1.0, solver="liblinear", max_iter=2000),
-        "svm_rbf": SVC(C=1.0, gamma="scale"),
+        "logit_l1": LogisticRegression(C=0.5, l1_ratio=1.0, solver="liblinear", max_iter=2000, random_state=seed),
+        SVM: SVC(C=1.0, gamma="scale"),
         "mlp": MLPClassifier(hidden_layer_sizes=(16,), alpha=0.01, max_iter=1000, random_state=seed),
     }
 
@@ -119,10 +130,22 @@ def walk_forward_splits(n: int, min_train: int, val_size: int, embargo: int):
         start = stop
 
 
-def out_of_fold_scores(x: np.ndarray, y: np.ndarray, model, min_train: int, val_size: int, embargo: int) -> np.ndarray:
+def date_splits(dates: np.ndarray, min_train: int, val_size: int, embargo: int):
+    """Walk-forward splits in days. Every stock's row for a date lands on the same side."""
+    days, day_of_row = np.unique(dates, return_inverse=True)
+    for train_days, val_days in walk_forward_splits(len(days), min_train, val_size, embargo):
+        yield np.flatnonzero(day_of_row <= train_days.max()), np.flatnonzero(np.isin(day_of_row, val_days))
+
+
+def out_of_fold_scores(x: np.ndarray, y: np.ndarray, model, min_train: int, val_size: int, embargo: int,
+                       dates: np.ndarray | None = None, max_train_rows: int | None = None, seed: int = 0) -> np.ndarray:
     """Score each validation block with a model fit only on earlier data; NaN where a fold cannot train."""
     scores = np.full(len(y), np.nan)
-    for train, val in walk_forward_splits(len(y), min_train, val_size, embargo):
+    dates = np.arange(len(y)) if dates is None else dates
+    rng = np.random.default_rng(seed)
+    for train, val in date_splits(dates, min_train, val_size, embargo):
+        if max_train_rows and len(train) > max_train_rows:
+            train = rng.choice(train, max_train_rows, replace=False)
         if np.unique(y[train]).size < 2:
             continue
         pipeline = make_pipeline(StandardScaler(), clone(model))
@@ -134,6 +157,21 @@ def out_of_fold_scores(x: np.ndarray, y: np.ndarray, model, min_train: int, val_
     return scores
 
 
+def calibration_table(y: np.ndarray, predictions: dict[tuple[str, str], np.ndarray], bins: int = 10) -> pd.DataFrame:
+    """Mean predicted probability against the observed rate, in bins of equal width."""
+    rows = []
+    for (group, model), scores in predictions.items():
+        seen = np.isfinite(scores)
+        if model == SVM or not seen.any():  # the SVM's margin is not a probability
+            continue
+        binned = np.minimum((scores[seen] * bins).astype(int), bins - 1)
+        table = pd.DataFrame({"bin": binned, "predicted": scores[seen], "observed": y[seen]})
+        summary = table.groupby("bin").agg(predicted=("predicted", "mean"), observed=("observed", "mean"), n=("observed", "size"))
+        rows.append(summary.reset_index().assign(group=group, model=model))
+    columns = ["group", "model", "bin", "predicted", "observed", "n"]
+    return pd.concat(rows)[columns] if rows else pd.DataFrame(columns=columns)
+
+
 def score_table(y: np.ndarray, predictions: dict[tuple[str, str], np.ndarray]) -> pd.DataFrame:
     rows = []
     for (group, model), scores in predictions.items():
@@ -143,25 +181,30 @@ def score_table(y: np.ndarray, predictions: dict[tuple[str, str], np.ndarray]) -
             row["roc_auc"] = roc_auc_score(y[seen], scores[seen])
             row["pr_auc"] = average_precision_score(y[seen], scores[seen])
             row["base_rate"] = y[seen].mean()
-            if model != "svm_rbf":  # the SVM's margin is not a probability
+            if model != SVM:  # the SVM's margin is not a probability
                 row["brier"] = brier_score_loss(y[seen], scores[seen])
         rows.append(row)
     return pd.DataFrame(rows)
 
 
 def block_bootstrap_diff(y: np.ndarray, a: np.ndarray, b: np.ndarray, block: int = 20, n_boot: int = 1000,
-                         seed: int = 5800) -> dict:
+                         seed: int = 5800, dates: np.ndarray | None = None) -> dict:
     """ROC-AUC of a minus b, with a 95% interval from resampling blocks of consecutive days."""
     keep = np.isfinite(a) & np.isfinite(b)
     y, a, b = y[keep], a[keep], b[keep]
-    if len(y) < block or np.unique(y).size < 2:
+    dates = np.arange(len(keep))[keep] if dates is None else dates[keep]
+    days, day_of_row = np.unique(dates, return_inverse=True)
+    if len(days) < block or np.unique(y).size < 2:
         return {"diff": float("nan"), "low": float("nan"), "high": float("nan"), "n": int(len(y))}
+    order = np.argsort(day_of_row, kind="stable")
+    rows_of_day = np.split(order, np.flatnonzero(np.diff(day_of_row[order])) + 1)
     rng = np.random.default_rng(seed)
-    n_blocks = int(np.ceil(len(y) / block))
+    n_blocks = int(np.ceil(len(days) / block))
     diffs = []
     for _ in range(n_boot):
-        starts = rng.integers(0, len(y), size=n_blocks)
-        index = (starts[:, None] + np.arange(block)).ravel()[: len(y)] % len(y)
+        starts = rng.integers(0, len(days), size=n_blocks)
+        chosen = (starts[:, None] + np.arange(block)).ravel()[: len(days)] % len(days)
+        index = np.concatenate([rows_of_day[d] for d in chosen])
         if np.unique(y[index]).size == 2:
             diffs.append(roc_auc_score(y[index], a[index]) - roc_auc_score(y[index], b[index]))
     if not diffs:
@@ -170,12 +213,13 @@ def block_bootstrap_diff(y: np.ndarray, a: np.ndarray, b: np.ndarray, block: int
     return {"diff": roc_auc_score(y, a) - roc_auc_score(y, b), "low": float(low), "high": float(high), "n": int(len(y))}
 
 
-def contrast_table(y: np.ndarray, predictions: dict[tuple[str, str], np.ndarray], models: list[str]) -> pd.DataFrame:
+def contrast_table(y: np.ndarray, predictions: dict[tuple[str, str], np.ndarray], models: list[str],
+                   dates: np.ndarray | None = None) -> pd.DataFrame:
     rows = []
     for better, base in CONTRASTS:
         for model in models:
             if (better, model) in predictions and (base, model) in predictions:
-                result = block_bootstrap_diff(y, predictions[(better, model)], predictions[(base, model)])
+                result = block_bootstrap_diff(y, predictions[(better, model)], predictions[(base, model)], dates=dates)
                 rows.append({"group": better, "versus": base, "model": model, **result})
     return pd.DataFrame(rows)
 
@@ -184,48 +228,62 @@ def contrast_table(y: np.ndarray, predictions: dict[tuple[str, str], np.ndarray]
 # Command line
 # ---------------------------------------------------------------------------
 
-def load_design(args: argparse.Namespace) -> tuple[pd.DataFrame, pd.Series, dict[str, list[str]]]:
-    """Features and prices on a shared calendar, keeping only days every group can use."""
+def scope_design(index: pd.DataFrame, scope: str, price_ticker: str, folder: Path, vix: pd.Series | None,
+                 args: argparse.Namespace) -> pd.DataFrame:
+    """One scope's features and outcomes, keeping only days every group can use."""
+    prices = pd.read_csv(folder / f"{price_ticker}.csv", parse_dates=["date"], index_col="date")
+    features = price_features(prices, vix)
+    chosen = index[index["scope"] == scope].set_index("trade_date")
+    table = features.join(chosen[[c for c in chosen.columns if c.endswith("_z")]], how="inner")
+    table = table[(table.index >= pd.Timestamp(args.start)) & (table.index < pd.Timestamp(args.end))].dropna()
+    for kind in TARGETS:
+        table[f"target_{kind}"] = make_target(prices["adj_close"], kind, args.threshold, args.horizon).reindex(table.index)
+    return table.assign(ticker=scope)
+
+
+def load_design(args: argparse.Namespace) -> tuple[pd.DataFrame, dict[str, list[str]]]:
     folder = Path(args.prices)
-    prices = pd.read_csv(folder / f"{args.price_ticker or args.scope}.csv", parse_dates=["date"], index_col="date")
     vix_path = folder / "^VIX.csv"
     vix = pd.read_csv(vix_path, parse_dates=["date"], index_col="date")["close"] if vix_path.exists() else None
-    prices_table = price_features(prices, vix)
-
     index = pd.read_parquet(args.index)
-    index = index[index["scope"] == args.scope].set_index("trade_date")
-    index_columns = [c for c in index.columns if c.endswith("_z")]
-    table = prices_table.join(index[index_columns], how="inner")
-    table = table[(table.index >= pd.Timestamp(args.start)) & (table.index < pd.Timestamp(args.end))].dropna()
+    if args.pool:
+        scopes = [s for s in index["scope"].unique() if s != "MARKET" and (folder / f"{s}.csv").exists()]
+        table = pd.concat([scope_design(index, s, s, folder, vix, args) for s in scopes]).sort_index(kind="stable")
+    else:
+        table = scope_design(index, args.scope, args.price_ticker or args.scope, folder, vix, args)
+    index_columns = [c for c in table.columns if c.endswith("_z") and c != "volume_z"]
+    price_columns = [c for c in table.columns if c not in index_columns and c != "ticker" and not c.startswith("target_")]
+    return table, feature_groups(set(index_columns), price_columns)
 
-    groups = feature_groups(set(index_columns), list(prices_table.columns))
-    return table, prices["adj_close"], groups
 
-
-def evaluate_target(table: pd.DataFrame, adj_close: pd.Series, groups: dict[str, list[str]], kind: str,
-                    args: argparse.Namespace) -> tuple[pd.DataFrame, pd.DataFrame]:
-    target = make_target(adj_close, kind, args.threshold, args.horizon).reindex(table.index)
-    finished = target.notna()
-    frame, y = table[finished], target[finished].to_numpy()
+def evaluate_target(table: pd.DataFrame, groups: dict[str, list[str]], kind: str,
+                    args: argparse.Namespace) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    finished = table[f"target_{kind}"].notna()
+    frame, y = table[finished], table.loc[finished, f"target_{kind}"].to_numpy()
+    dates = frame.index.to_numpy()
     models = make_models(args.seed)
     predictions = {}
     for group, columns in groups.items():
         x = frame[columns].to_numpy(dtype=float)
         for name, model in models.items():
-            predictions[(group, name)] = out_of_fold_scores(x, y, model, args.min_train, args.val_size, args.horizon)
-    return score_table(y, predictions), contrast_table(y, predictions, list(models))
+            cap = args.max_svm_rows if name == SVM else None
+            predictions[(group, name)] = out_of_fold_scores(x, y, model, args.min_train, args.val_size, args.horizon,
+                                                            dates=dates, max_train_rows=cap, seed=args.seed)
+    return score_table(y, predictions), contrast_table(y, predictions, list(models), dates), calibration_table(y, predictions)
 
 
 def run(args: argparse.Namespace) -> int:
-    table, adj_close, groups = load_design(args)
-    log(f"{args.scope}: {len(table)} days from {table.index[0]:%Y-%m-%d} to {table.index[-1]:%Y-%m-%d}; "
-        f"groups: {', '.join(groups)}.")
+    table, groups = load_design(args)
+    label = "PANEL" if args.pool else args.scope
+    log(f"{label}: {len(table)} rows, {table.index.nunique()} days from {table.index.min():%Y-%m-%d} to "
+        f"{table.index.max():%Y-%m-%d}; groups: {', '.join(groups)}.")
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     for kind in TARGETS:
-        scores, contrasts = evaluate_target(table, adj_close, groups, kind, args)
-        scores.to_csv(out / f"{args.scope}_{kind}_scores.csv", index=False)
-        contrasts.to_csv(out / f"{args.scope}_{kind}_contrasts.csv", index=False)
+        scores, contrasts, calibration = evaluate_target(table, groups, kind, args)
+        scores.to_csv(out / f"{label}_{kind}_scores.csv", index=False)
+        contrasts.to_csv(out / f"{label}_{kind}_contrasts.csv", index=False)
+        calibration.to_csv(out / f"{label}_{kind}_calibration.csv", index=False)
         log(f"\n--- {kind} (threshold {args.threshold:.0%}, next {args.horizon} days)")
         log(scores.to_string(index=False, float_format=lambda v: f"{v:.3f}"))
         if len(contrasts):
@@ -239,6 +297,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--index", default="data/processed/index_daily.parquet")
     p.add_argument("--scope", default="MARKET")
     p.add_argument("--price-ticker", default="SPY", help="price file for this scope")
+    p.add_argument("--pool", action="store_true", help="stack every stock in the index table into one panel")
+    p.add_argument("--max-svm-rows", type=int, default=10_000, help="cap on the RBF SVM's training rows")
     p.add_argument("--prices", default="data/raw/prices")
     p.add_argument("--threshold", type=float, default=0.05, help="size of move that counts as an event")
     p.add_argument("--horizon", type=int, default=20, help="days ahead, also used as the embargo")

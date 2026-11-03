@@ -115,6 +115,22 @@ def test_counts_shares_and_empty_days():
     assert empty["posts"] == 0 and empty["greed"] == pytest.approx(0.25) and empty["fear"] == pytest.approx(0.5)
 
 
+def test_the_parts_of_fear_add_up_to_fear():
+    sessions = pd.DatetimeIndex(["2025-04-01", "2025-04-02"])
+    posts = _posts([("2025-04-01", "Gain", "bull"), ("2025-04-01", "Loss", "bull"), ("2025-04-01", "Gain", "bear"), ("2025-04-01", "Gain", "bear")])
+    table = bi.add_index_columns(bi.daily_counts(posts, sessions))
+    first = table.loc["2025-04-01"]
+    assert first["bull_loss_share"] == pytest.approx(1.5 / 6) and first["bear_gain_share"] == pytest.approx(2.5 / 6)
+    assert (table["bull_loss_share"] + table["bear_gain_share"]).to_numpy() == pytest.approx(table["fear"].to_numpy())
+    assert {"bull_loss_share_z", "bear_gain_share_z"} <= set(table.columns)
+
+
+def test_a_post_outside_the_known_classes_stops_the_count():
+    sessions = pd.DatetimeIndex(["2025-04-01"])
+    with pytest.raises(ValueError, match="gain \\| nflx"):
+        bi.daily_counts(_posts([("2025-04-01", "Gain", "bull"), ("2025-04-01", "Gain | NFLX", "bull")]), sessions)
+
+
 def test_market_scope_and_stock_scope_pick_their_own_posts():
     posts = pd.DataFrame({"tickers": [["SPY"], ["TSLA"], ["TSLA", "NVDA"]], "is_market": [True, False, False]})
     assert len(bi.select_scope(posts, "MARKET")) == 1
