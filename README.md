@@ -32,8 +32,8 @@ and aggregate them into a daily greed–fear index for each stock and for the ma
 | Step | What | Code | Status |
 |---|---|---|---|
 | 1 | Collect WSB Gain/Loss posts, 2020-01 to 2026-10 (Arctic Shift API) | `src/collect_posts.py`, `src/merge_heavy_weeks.py` | done: 329,020 posts |
-| 2 | Extract tickers, align posts to trading days, choose the stock universe | `src/extract_tickers.py` | run on all posts; the universe still needs checking by hand |
-| 3 | Download daily prices (SPY, QQQ, VIX, most-discussed tickers) | `src/download_prices.py` | run for 12 tickers; full run waits for the universe check |
+| 2 | Extract tickers, align posts to trading days, choose the stock universe | `src/extract_tickers.py` | run on all posts; lists checked and the rules audited on random pre-test posts (93% of 100 fully right in the final round) |
+| 3 | Download daily prices (SPY, QQQ, VIX, most-discussed tickers) | `src/download_prices.py` | run for 12 tickers; full run is next |
 | 4 | Label direction: keyword rules, screenshot OCR, hand-labeled gold set, classifiers | `src/label_direction.py`, `src/ocr_posts.py`, `src/parse_screenshots.py`, `src/make_gold_sample.py`, `src/train_direction.py` | full OCR done (180,372 posts with images; at least one image still online for 60.2%); rules and OCR not yet validated against hand labels; classifier waits for the gold set |
 | 5 | Build the greed–fear index and the text sentiment baselines (VADER, FinBERT) | `src/build_index.py`, `src/text_sentiment.py` | run on the proof-of-concept window |
 | 6 | Test whether the index leads prices or echoes them | `src/lead_lag.py` | run on the proof-of-concept window; too short for a verdict |
@@ -103,7 +103,7 @@ Output: one JSON Lines file per flair and week in `data/raw/posts/<flair>/`, plu
 python src/extract_tickers.py
 ```
 
-Finds the tickers in each post and assigns the post to the first NYSE session that closes after it, so posts made after the close, on weekends, or on holidays count toward the next session. It also chooses the stock universe: the 50 most-mentioned stocks in posts before the held-out test year, so the test year cannot influence the choice. Writes `data/interim/posts_aligned.parquet` and `results/tickers/ticker_counts.csv`, plus a random sample for checking by hand.
+Finds the tickers in each post and assigns the post to the first NYSE session that closes after it, so posts made after the close, on weekends, or on holidays count toward the next session. It also chooses the stock universe: the 50 most-mentioned stocks in posts before the held-out test year, so the test year cannot influence the choice. Writes `data/interim/posts_aligned.parquet` and `results/tickers/ticker_counts.csv`, plus a random sample of pre-test posts for checking by hand.
 
 ## Step 3: prices
 

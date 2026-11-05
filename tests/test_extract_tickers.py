@@ -20,7 +20,8 @@ sys.path.insert(0, str(ROOT / "src"))
 import extract_tickers as et  # noqa: E402
 
 SYMBOLS = {"NVDA", "TSLA", "GME", "SPY", "QQQ", "AMD", "OPEN", "F", "AI", "ON", "ALL", "IT", "A", "DD",
-           "YOLO", "CEO", "ROPE", "META", "FB", "XYZ", "SQ", "SPX", "BBBY", "DTE", "IBKR"}
+           "YOLO", "CEO", "ROPE", "META", "FB", "XYZ", "SQ", "SPX", "BBBY", "DTE", "IBKR", "LINE", "TD", "HF",
+           "APPL", "WAY"}
 
 
 @pytest.mark.parametrize("text, expected", [
@@ -42,14 +43,41 @@ SYMBOLS = {"NVDA", "TSLA", "GME", "SPY", "QQQ", "AMD", "OPEN", "F", "AI", "ON", 
     ("App: IBKR on dark mode", []),
     ("IBKR calls ran", ["IBKR"]),
     ("I LOST ALL MY MONEY ON ROPE AGAIN", []),
+    ("Diamond hands, HOLD THE LINE", []),
+    ("Moving my GME from RH to TD", ["GME"]),
+    ("TD calls printed", ["TD"]),
+    ("HF are shorting GME", ["GME"]),
+    ("APPL 150c gains", ["AAPL"]),
+    ("Nokia and BlackBerry to the moon", ["NOK", "BB"]),
+    ("Nakd. Buy buy buy", ["NAKD"]),
+    ("Bought Spy & Tesla puts", ["SPY", "TSLA"]),
+    ("WAY TO GO BOYS", []),
+    ("Sundial and Virgin Galactic gains", ["SNDL", "SPCE"]),
     ("I LOST ALL MY MONEY ON $TSLA AGAIN", ["TSLA"]),
     ("I LOST EVERYTHING ON TSLA CALLS TODAY", ["TSLA"]),
+    ("TSLA TO THE MOON AGAIN", ["TSLA"]),
+    ("I LOST ALL MY MONEY ON IT AGAIN", []),
     ("see https://example.com/NVDA/TSLA.png", []),
     ("up 500% on $5k and 300c", []),
     ("", []),
 ])
 def test_find_tickers(text, expected):
     assert et.find_tickers(text, SYMBOLS) == expected
+
+
+def test_symbol_lists_add_delisted_and_drop_jokes_and_crypto(tmp_path):
+    header = "Symbol|Security Name|Market Category|Test Issue|Financial Status|Round Lot Size|ETF|NextShares"
+    rows = ["NVDA|NVIDIA|Q|N|N|100|N|N", "ROPE|Some Fund|G|N|N|100|Y|N", "XRP|An XRP Fund|G|N|N|100|Y|N",
+            "ZZZZ|A Test Issue|G|Y|N|100|N|N"]
+    (tmp_path / "nasdaqlisted.txt").write_text("\n".join([header, *rows]), encoding="utf-8")
+    (tmp_path / "otherlisted.txt").write_text(
+        "ACT Symbol|Security Name|Exchange|CQS Symbol|ETF|Round Lot Size|Test Issue|NASDAQ Symbol\n"
+        "F|Ford|N|F|N|100|N|F", encoding="utf-8")
+    symbols, etfs = et.load_symbols(tmp_path)
+    assert {"NVDA", "F", "BBBY", "GNUS", "APPL"} <= symbols  # listed, delisted, renamed, misspelled
+    assert not symbols & {"ROPE", "XRP", "ZZZZ"}
+    assert et.find_tickers("$ROPE time, all in $XRP and $NVDA", symbols) == ["NVDA"]
+    assert et.find_tickers("GNUS gains", symbols) == ["TOON"]
 
 
 def test_title_outranks_body_and_removed_body_is_ignored():
