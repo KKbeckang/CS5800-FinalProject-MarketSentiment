@@ -76,3 +76,37 @@ def test_page_embeds_the_sample_safely():
     assert "</script" not in embedded, "post text must not be able to close the data block"
     assert json.loads(embedded)["rows"][0]["title"].startswith("bad </script>")
     assert "bear" not in embedded and "direction" not in embedded
+
+
+def _decided_posts() -> pd.DataFrame:
+    posts = _posts()
+    posts.loc[posts.index % 7 == 0, "direction"] = "bull"
+    return posts
+
+
+def test_check_draws_as_many_bullish_as_bearish_posts_and_hides_the_answer():
+    check = mg.draw_check(_decided_posts(), 10, seed=1)
+    assert check["direction"].value_counts().to_dict() == {"bull": 10, "bear": 10}
+    assert check["id"].is_unique and (check["part"] == "check").all()
+    assert check["id"].tolist() == mg.draw_check(_decided_posts(), 10, seed=1)["id"].tolist()
+    order = check["direction"].tolist()
+    assert order != sorted(order) and order != sorted(order, reverse=True)
+
+    page = mg.render_page(mg.page_rows(check), "check", export_name="gold_check_labels.csv", ask_tickers=False)
+    embedded = re.search(r'<script id="sample" type="application/json">(.*?)</script>', page, re.S).group(1)
+    settings = json.loads(embedded)
+    assert settings["file"] == "gold_check_labels.csv" and settings["tickers"] is False
+    assert "bear" not in embedded and "bull" not in embedded and "direction" not in embedded
+
+
+def test_command_line_check_writes_its_own_files_and_skips_the_test_year(tmp_path):
+    posts = _decided_posts().assign(direction_source="title", is_market=False)
+    path = tmp_path / "posts.parquet"
+    posts.to_parquet(path, index=False)
+    out = tmp_path / "gold_check.html"
+    assert mg.run(mg.build_parser().parse_args(["--posts", str(path), "--out", str(out), "--check-per-class", "5"])) == 0
+    sample = pd.read_csv(tmp_path / "gold_check_sample.csv")
+    assert len(sample) == 10 and {"direction", "direction_source", "is_market"} <= set(sample.columns)
+    dates = posts.set_index("id").loc[sample["id"], "trade_date"]
+    assert (dates < pd.Timestamp("2025-11-01")).all()
+    assert out.exists() and not (tmp_path / "gold_sample.csv").exists()

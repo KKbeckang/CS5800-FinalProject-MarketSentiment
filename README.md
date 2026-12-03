@@ -34,7 +34,7 @@ and aggregate them into a daily greed–fear index for each stock and for the ma
 | 1 | Collect WSB Gain/Loss posts, 2020-01 to 2026-10 (Arctic Shift API) | `src/collect_posts.py`, `src/merge_heavy_weeks.py` | done: 329,020 posts |
 | 2 | Extract tickers, align posts to trading days, choose the stock universe | `src/extract_tickers.py` | run on all posts; lists checked and the rules audited on random pre-test posts (93% of 100 fully right in the final round) |
 | 3 | Download daily prices (SPY, QQQ, VIX, most-discussed tickers) | `src/download_prices.py` | done: 48 of the 50 universe stocks plus SPY, QQQ, VIX; BBBY (symbol reissued) and APHA (merged) have no history |
-| 4 | Label direction: keyword rules, screenshot OCR, hand-labeled gold set, classifiers | `src/label_direction.py`, `src/ocr_posts.py`, `src/parse_screenshots.py`, `src/make_gold_sample.py`, `src/train_direction.py` | rules and OCR run on all posts: direction known for 16.4% (60.1% of market posts); 500-post gold sample drawn, not yet labeled; classifier waits for the gold set |
+| 4 | Label direction: keyword rules, screenshot OCR, and a hand check of the labels | `src/label_direction.py`, `src/ocr_posts.py`, `src/parse_screenshots.py`, `src/make_gold_sample.py`, `src/score_label_check.py` | rules and OCR run on all posts: direction known for 16.4% (60.1% of market posts); text and screenshot agree on 91.4% of posts where both decide; a 50-post hand check of precision is drawn, not yet labeled. The planned 300–500-post gold set and the classifier trained on it (`src/train_direction.py`) were cut for time |
 | 5 | Build the greed–fear index and the text sentiment baselines (VADER, FinBERT) | `src/build_index.py`, `src/text_sentiment.py` | done for the market and 48 stocks; FinBERT reads 84.7% of posts as neutral; only 8 stocks have posts on at least 40% of pre-test days |
 | 6 | Test whether the index leads prices or echoes them | `src/lead_lag.py` | run on all pre-test data (market and 8-stock panel): greed and fear follow past returns (echo) and do not predict future returns after controls. Test year run once: same directions, but 250 days cannot reach a Holm-adjusted p below 0.061 across 8 columns, so the formal verdict there is none |
 | 7 | Models and evaluation (walk-forward CV with an embargo, held-out final year) | `src/train_models.py` | run on all pre-test data: adding direction to price, FinBERT, and the naive gain share changes ROC-AUC by about 0 (linear models: at most +0.003 within the 95% interval). Test year run once: all eight market intervals include 0 |
@@ -57,7 +57,8 @@ CS5800-FinalProject-MarketSentiment/
 │   ├── parse_screenshots.py step 4: positions and dates from OCR text
 │   ├── label_direction.py   step 4: bullish or bearish, from screenshots and text
 │   ├── make_gold_sample.py  step 4: draw posts and build the hand-labeling page
-│   ├── train_direction.py   step 4: classifier trained on the hand labels
+│   ├── score_label_check.py step 4: precision of the rules' direction on the hand check
+│   ├── train_direction.py   step 4: classifier trained on hand labels (not used: gold set cut)
 │   ├── text_sentiment.py    step 5: generic text sentiment baselines (VADER, FinBERT)
 │   ├── build_index.py       step 5: daily greed and fear index
 │   ├── lead_lag.py          step 6: does the index lead prices or echo them?

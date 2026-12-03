@@ -9,14 +9,21 @@ The page shows neither the rules' prediction nor the extracted tickers, so they
 cannot steer the hand labels. Posts from the test year are left out, so that the
 classifier never learns from the period it will be judged on.
 
+With --check-per-class, the sample is instead a short check of the labels the index
+uses: that many posts the rules called bullish and as many they called bearish, in
+random order. It measures how often a decided direction is right (precision), not
+how many posts the rules miss. src/score_label_check.py scores it.
+
 Example
 -------
     python src/make_gold_sample.py --n 500
+    python src/make_gold_sample.py --check-per-class 25
 
 Output
 ------
     data/interim/gold_labeler.html   open this in a browser (holds post text: local only)
     data/interim/gold_sample.csv     which posts were drawn, and why (local only)
+    data/interim/gold_check.html and gold_check_sample.csv, for the short check
 """
 from __future__ import annotations
 
@@ -29,6 +36,8 @@ import numpy as np
 import pandas as pd
 
 TEMPLATE = Path(__file__).with_name("gold_labeler_template.html")
+GOLD_PAGE, CHECK_PAGE = Path("data/interim/gold_labeler.html"), Path("data/interim/gold_check.html")
+DECIDED = ("bull", "bear")
 PLACEHOLDER = "__SAMPLE_JSON__"
 REMOVED_BODIES = ("[removed]", "[deleted]")
 MAX_BODY_CHARS = 1500
@@ -59,6 +68,13 @@ def draw_sample(posts: pd.DataFrame, n: int, seed: int) -> pd.DataFrame:
     return pd.concat([random_part, spread]).sample(frac=1, random_state=seed)
 
 
+def draw_check(posts: pd.DataFrame, per_class: int, seed: int) -> pd.DataFrame:
+    """The same number of posts from each direction the rules decided, shuffled together."""
+    parts = [posts[posts["direction"] == d].pipe(lambda g: g.sample(min(per_class, len(g)), random_state=seed))
+             for d in DECIDED]
+    return pd.concat(parts).assign(part="check").sample(frac=1, random_state=seed)
+
+
 def page_rows(sample: pd.DataFrame) -> list[dict]:
     """Only what a labeler should see. Predictions and extracted tickers stay out."""
     rows = []
@@ -69,29 +85,42 @@ def page_rows(sample: pd.DataFrame) -> list[dict]:
     return rows
 
 
-def render_page(rows: list[dict], sample_key: str) -> str:
-    payload = json.dumps({"key": sample_key, "rows": rows}, ensure_ascii=False).replace("</", "<\\/")
+def render_page(rows: list[dict], sample_key: str, export_name: str = "gold_labels.csv", ask_tickers: bool = True) -> str:
+    settings = {"key": sample_key, "file": export_name, "tickers": ask_tickers, "rows": rows}
+    payload = json.dumps(settings, ensure_ascii=False).replace("</", "<\\/")
     return TEMPLATE.read_text(encoding="utf-8").replace(PLACEHOLDER, payload)
 
 
 def run(args: argparse.Namespace) -> int:
     posts = pd.read_parquet(args.posts)
     posts = posts[posts["trade_date"] < pd.Timestamp(args.end)]
-    sample = draw_sample(posts, args.n, args.seed)
-
-    out = Path(args.out)
+    check = bool(args.check_per_class)
+    out = Path(args.out or (CHECK_PAGE if check else GOLD_PAGE))
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(render_page(page_rows(sample), f"n{args.n}-seed{args.seed}"), encoding="utf-8")
-    sample[["id", "part", "flair", "direction"]].to_csv(out.with_name("gold_sample.csv"), index=False)
-    log(f"{len(sample)} posts ({(sample['part'] == 'random').sum()} random, {(sample['part'] == 'spread').sum()} spread). Open {out}.")
+    if check:
+        # The index only counts decided posts, so the check is about them. Tickers are already audited.
+        sample = draw_check(posts, args.check_per_class, args.seed)
+        page = render_page(page_rows(sample), f"check{args.check_per_class}-seed{args.seed}",
+                           export_name="gold_check_labels.csv", ask_tickers=False)
+        columns = ["id", "part", "flair", "direction", "direction_source", "is_market"]
+        sample_file = out.with_name("gold_check_sample.csv")
+    else:
+        sample = draw_sample(posts, args.n, args.seed)
+        page = render_page(page_rows(sample), f"n{args.n}-seed{args.seed}")
+        columns = ["id", "part", "flair", "direction"]
+        sample_file = out.with_name("gold_sample.csv")
+    out.write_text(page, encoding="utf-8")
+    sample[[c for c in columns if c in sample.columns]].to_csv(sample_file, index=False)
+    log(f"{len(sample)} posts ({sample['part'].value_counts().to_dict()}). Open {out}.")
     return 0
 
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="Draw posts for hand labeling and build the labeling page.")
     p.add_argument("--posts", default="data/interim/posts_labeled.parquet")
-    p.add_argument("--out", default="data/interim/gold_labeler.html")
+    p.add_argument("--out", help=f"page to write (default {GOLD_PAGE}, or {CHECK_PAGE} for the check)")
     p.add_argument("--n", type=int, default=500)
+    p.add_argument("--check-per-class", type=int, help="draw this many bullish and this many bearish posts the rules decided")
     p.add_argument("--end", default="2025-11-01", help="only posts before this date; the default leaves out the test year")
     p.add_argument("--seed", type=int, default=5800)
     return p
