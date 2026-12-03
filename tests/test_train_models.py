@@ -137,6 +137,22 @@ def test_single_series_splits_match_panel_splits_with_one_stock():
         assert (a_train == b_train).all() and (a_val == b_val).all()
 
 
+def test_test_year_mode_fits_once_before_the_embargo_and_scores_only_the_test_year():
+    dates = np.repeat(pd.bdate_range("2024-01-01", periods=300).to_numpy(), 2)  # two stocks each day
+    test_start = np.datetime64("2024-11-01")
+    (train, val), = tm.holdout_split(dates, test_start, embargo=20)
+    assert set(val) == set(np.flatnonzero(dates >= test_start))
+    days = np.unique(dates)
+    gap = np.searchsorted(days, dates[val].min()) - np.searchsorted(days, dates[train].max())
+    assert gap == 21, "20 whole days must lie between the last training day and the test year"
+
+    rng = np.random.default_rng(6)
+    x = rng.standard_normal((len(dates), 2))
+    y = (x[:, 0] + rng.standard_normal(len(dates)) > 0).astype(float)
+    scores = tm.out_of_fold_scores(x, y, tm.make_models(0)["logit_l2"], 100, 50, 20, dates=dates, test_start=test_start)
+    assert np.isfinite(scores[val]).all() and np.isnan(np.delete(scores, val)).all()
+
+
 def test_svm_training_rows_are_capped():
     rng = np.random.default_rng(4)
     n = 600
@@ -219,6 +235,16 @@ def test_command_line_runs_on_one_scope_and_on_a_panel(tmp_path):
     # Noise should not look like a signal: every model near chance on this random data.
     panel = pd.read_csv(tmp_path / "out" / "PANEL_drawdown_scores.csv")
     assert panel["n"].max() > pd.read_csv(tmp_path / "out" / "MARKET_drawdown_scores.csv")["n"].max()
+
+
+def test_command_line_test_year_mode_scores_only_days_from_the_start(tmp_path):
+    index = _write_inputs(tmp_path, ["AAA"])
+    args = _common_args(tmp_path, index) + ["--scope", "MARKET", "--price-ticker", "SPY", "--test-start", "2022-06-01"]
+    assert tm.run(tm.build_parser().parse_args(args)) == 0
+    table, _ = tm.load_design(tm.build_parser().parse_args(args))
+    in_test = (table["target_drawdown"].notna() & (table.index >= pd.Timestamp("2022-06-01"))).sum()
+    scores = pd.read_csv(tmp_path / "out" / "MARKET_drawdown_scores.csv")
+    assert 0 < in_test < len(table) and (scores["n"] == in_test).all()
 
 
 def test_groups_treat_volume_as_a_price_feature(tmp_path):

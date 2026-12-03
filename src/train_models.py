@@ -22,6 +22,10 @@ Example
     python src/train_models.py --scope MARKET --price-ticker SPY --threshold 0.05
     python src/train_models.py --pool --threshold 0.15
 
+The test year is scored once, by models fit on every earlier day less the embargo:
+
+    python src/train_models.py --end 2026-11-01 --test-start 2025-11-01 --out results/models_test
+
 Output
 ------
     results/models/<scope>_<target>_scores.csv        ROC-AUC, PR-AUC, and Brier score per group and model
@@ -137,13 +141,26 @@ def date_splits(dates: np.ndarray, min_train: int, val_size: int, embargo: int):
         yield np.flatnonzero(day_of_row <= train_days.max()), np.flatnonzero(np.isin(day_of_row, val_days))
 
 
+def holdout_split(dates: np.ndarray, test_start, embargo: int):
+    """One split for the test year: fit once on days that end `embargo` days before it, score only the test year."""
+    days, day_of_row = np.unique(dates, return_inverse=True)
+    first = int(np.searchsorted(days, test_start))
+    yield np.flatnonzero(day_of_row < first - embargo), np.flatnonzero(day_of_row >= first)
+
+
 def out_of_fold_scores(x: np.ndarray, y: np.ndarray, model, min_train: int, val_size: int, embargo: int,
-                       dates: np.ndarray | None = None, max_train_rows: int | None = None, seed: int = 0) -> np.ndarray:
-    """Score each validation block with a model fit only on earlier data; NaN where a fold cannot train."""
+                       dates: np.ndarray | None = None, max_train_rows: int | None = None, seed: int = 0,
+                       test_start=None) -> np.ndarray:
+    """Score each validation block with a model fit only on earlier data; NaN where a fold cannot train.
+
+    With test_start, there is a single fold instead: the test year, scored by a model fit on everything before it.
+    """
     scores = np.full(len(y), np.nan)
     dates = np.arange(len(y)) if dates is None else dates
     rng = np.random.default_rng(seed)
-    for train, val in date_splits(dates, min_train, val_size, embargo):
+    splits = (holdout_split(dates, test_start, embargo) if test_start is not None
+              else date_splits(dates, min_train, val_size, embargo))
+    for train, val in splits:
         if max_train_rows and len(train) > max_train_rows:
             train = rng.choice(train, max_train_rows, replace=False)
         if np.unique(y[train]).size < 2:
@@ -261,6 +278,7 @@ def evaluate_target(table: pd.DataFrame, groups: dict[str, list[str]], kind: str
     finished = table[f"target_{kind}"].notna()
     frame, y = table[finished], table.loc[finished, f"target_{kind}"].to_numpy()
     dates = frame.index.to_numpy()
+    test_start = np.datetime64(args.test_start) if args.test_start else None
     models = make_models(args.seed)
     predictions = {}
     for group, columns in groups.items():
@@ -268,7 +286,8 @@ def evaluate_target(table: pd.DataFrame, groups: dict[str, list[str]], kind: str
         for name, model in models.items():
             cap = args.max_svm_rows if name == SVM else None
             predictions[(group, name)] = out_of_fold_scores(x, y, model, args.min_train, args.val_size, args.horizon,
-                                                            dates=dates, max_train_rows=cap, seed=args.seed)
+                                                            dates=dates, max_train_rows=cap, seed=args.seed,
+                                                            test_start=test_start)
     return score_table(y, predictions), contrast_table(y, predictions, list(models), dates), calibration_table(y, predictions)
 
 
@@ -306,6 +325,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--val-size", type=int, default=63, help="days in each validation block")
     p.add_argument("--start", default="2019-10-01")
     p.add_argument("--end", default="2025-11-01", help="exclusive; the default leaves out the test year")
+    p.add_argument("--test-start", help="score only days from this date, with one model fit on the days before it "
+                                        "(less the embargo); for the single run on the test year, with --end 2026-11-01")
     p.add_argument("--out", default="results/models")
     p.add_argument("--seed", type=int, default=5800)
     return p

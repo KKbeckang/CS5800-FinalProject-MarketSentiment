@@ -32,9 +32,16 @@ MARKET_TICKERS = ["SPY", "QQQ", "^VIX"]  # VIX is a control: rebounds often foll
 COLUMNS = {"Open": "open", "High": "high", "Low": "low", "Close": "close",
            "Adj Close": "adj_close", "Volume": "volume"}
 
-# The symbol was reissued, so Yahoo's history under it is a different security and
-# would silently attach the wrong prices to the old company's posts.
-REUSED_SYMBOLS = {"BBBY": "Yahoo's history starts 2026-07-17, so it is not the company of 2020-2023"}
+# No usable history on Yahoo, so these are skipped and listed as missing. A reissued
+# symbol would silently attach another security's prices to the old company's posts.
+NO_HISTORY = {
+    "BBBY": "symbol reissued: Yahoo's history starts 2026-07-17, so it is not the company of 2020-2023",
+    "APHA": "merged into Tilray (TLRY) in May 2021; Yahoo keeps no history under APHA",
+}
+# Yahoo keeps these companies' history under the symbol they trade under now (renamed,
+# or moved to OTC). The file keeps the name the posts use. Checked by hand: WISH's first
+# close, 601.5 / 30 for the 2023 reverse split, is its $20.05 IPO close.
+YAHOO_SYMBOLS = {"NAKD": "CENN", "WISH": "LOGC", "ZOM": "ZOMDF"}
 # A history that starts this long after a ticker's first mention needs a manual check.
 MAX_MENTION_GAP = pd.Timedelta(days=30)
 
@@ -70,15 +77,15 @@ def download_all(tickers: list[str], out: Path, start: str, end: str, pause: flo
     missing: list[dict] = []
     for i, ticker in enumerate(tickers, 1):
         path = out / f"{ticker}.csv"
-        if ticker in REUSED_SYMBOLS:
-            missing.append({"ticker": ticker, "reason": REUSED_SYMBOLS[ticker]})
-            log(f"[{i}/{len(tickers)}] {ticker}: skipped, {REUSED_SYMBOLS[ticker]}")
+        if ticker in NO_HISTORY:
+            missing.append({"ticker": ticker, "reason": NO_HISTORY[ticker]})
+            log(f"[{i}/{len(tickers)}] {ticker}: skipped, {NO_HISTORY[ticker]}")
             continue
         if path.exists() and not force:
             table = pd.read_csv(path, parse_dates=["date"], index_col="date")
         else:
             try:
-                table = tidy(fetch(ticker, start, end))
+                table = tidy(fetch(YAHOO_SYMBOLS.get(ticker, ticker), start, end))
             except Exception as exc:  # yfinance raises many kinds of errors for dead symbols
                 missing.append({"ticker": ticker, "reason": f"download error: {exc}"[:200]})
                 log(f"[{i}/{len(tickers)}] {ticker}: FAILED ({exc})")

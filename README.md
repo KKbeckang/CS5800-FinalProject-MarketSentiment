@@ -33,11 +33,11 @@ and aggregate them into a daily greed–fear index for each stock and for the ma
 |---|---|---|---|
 | 1 | Collect WSB Gain/Loss posts, 2020-01 to 2026-10 (Arctic Shift API) | `src/collect_posts.py`, `src/merge_heavy_weeks.py` | done: 329,020 posts |
 | 2 | Extract tickers, align posts to trading days, choose the stock universe | `src/extract_tickers.py` | run on all posts; lists checked and the rules audited on random pre-test posts (93% of 100 fully right in the final round) |
-| 3 | Download daily prices (SPY, QQQ, VIX, most-discussed tickers) | `src/download_prices.py` | run for 12 tickers; full run is next |
-| 4 | Label direction: keyword rules, screenshot OCR, hand-labeled gold set, classifiers | `src/label_direction.py`, `src/ocr_posts.py`, `src/parse_screenshots.py`, `src/make_gold_sample.py`, `src/train_direction.py` | full OCR done (180,372 posts with images; at least one image still online for 60.2%); rules and OCR not yet validated against hand labels; classifier waits for the gold set |
-| 5 | Build the greed–fear index and the text sentiment baselines (VADER, FinBERT) | `src/build_index.py`, `src/text_sentiment.py` | run on the proof-of-concept window |
-| 6 | Test whether the index leads prices or echoes them | `src/lead_lag.py` | run on the proof-of-concept window; too short for a verdict |
-| 7 | Models and evaluation (walk-forward CV with an embargo, held-out final year) | `src/train_models.py` | run on the proof-of-concept window; too few events to interpret |
+| 3 | Download daily prices (SPY, QQQ, VIX, most-discussed tickers) | `src/download_prices.py` | done: 48 of the 50 universe stocks plus SPY, QQQ, VIX; BBBY (symbol reissued) and APHA (merged) have no history |
+| 4 | Label direction: keyword rules, screenshot OCR, hand-labeled gold set, classifiers | `src/label_direction.py`, `src/ocr_posts.py`, `src/parse_screenshots.py`, `src/make_gold_sample.py`, `src/train_direction.py` | rules and OCR run on all posts: direction known for 16.4% (60.1% of market posts); 500-post gold sample drawn, not yet labeled; classifier waits for the gold set |
+| 5 | Build the greed–fear index and the text sentiment baselines (VADER, FinBERT) | `src/build_index.py`, `src/text_sentiment.py` | done for the market and 48 stocks; FinBERT reads 84.7% of posts as neutral; only 8 stocks have posts on at least 40% of pre-test days |
+| 6 | Test whether the index leads prices or echoes them | `src/lead_lag.py` | run on all pre-test data (market and 8-stock panel): greed and fear follow past returns (echo) and do not predict future returns after controls. Test year run once: same directions, but 250 days cannot reach a Holm-adjusted p below 0.061 across 8 columns, so the formal verdict there is none |
+| 7 | Models and evaluation (walk-forward CV with an embargo, held-out final year) | `src/train_models.py` | run on all pre-test data: adding direction to price, FinBERT, and the naive gain share changes ROC-AUC by about 0 (linear models: at most +0.003 within the 95% interval). Test year run once: all eight market intervals include 0 |
 | 8 | Extension: crypto subreddits (stretch goal) | – | planned |
 
 Before the full run, the whole pipeline was proved on one window (2024-10 to 2025-10, the market and 9 stocks, with and without OCR). That checks the pipeline and supports no conclusions. See [HANDOFF.md](HANDOFF.md).
