@@ -162,3 +162,13 @@ def test_sentiment_is_averaged_per_day_with_neutral_empty_days():
     table = bi.add_sentiment(bi.add_index_columns(bi.daily_counts(posts, sessions)), posts, sentiment)
     assert table.loc["2025-04-01", "vader"] == pytest.approx(0.3)
     assert table.loc["2025-04-02", "vader"] == 0.0
+
+
+def test_one_source_alone_can_supply_the_direction_and_a_mixed_screen_is_unknown():
+    posts = pd.DataFrame({"direction": ["bull", "bear", "unknown"], "text_direction": ["bear", "unknown", "bull"],
+                          "screenshot_direction": ["bull", "mixed", "unknown"]})
+    assert list(bi.use_direction_from(posts, "direction")["direction"]) == ["bull", "bear", "unknown"]
+    assert list(bi.use_direction_from(posts, "text_direction")["direction"]) == ["bear", "unknown", "bull"]
+    screenshot = bi.use_direction_from(posts, "screenshot_direction")
+    assert list(screenshot["direction"]) == ["bull", "unknown", "unknown"]
+    assert list(posts["direction"]) == ["bull", "bear", "unknown"]  # the input is left as it was

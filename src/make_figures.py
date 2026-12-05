@@ -15,6 +15,7 @@ Output
     results/figures/echo_profile.png     correlation of the index with past and future SPY returns
     results/figures/main_contrast.png    what adding direction changes in ROC-AUC, pre-test and test year
     results/figures/auc_by_year.png      price-only drawdown model, ROC-AUC by year
+    results/figures/ablation.png         what all Reddit features add to price, six models (pre-test ablation)
 """
 from __future__ import annotations
 
@@ -36,7 +37,8 @@ import train_models as tm  # noqa: E402
 # Validated two-series palette (dataviz reference slots 1 and 2) on the deck's light surface.
 SURFACE, INK, MUTED, GRID = "#F7F6F2", "#14213D", "#4A5568", "#D9D7CF"
 BLUE, ORANGE = "#257de0", "#f47230"
-MODEL_NAMES = {"logit_l2": "Logistic (L2)", "logit_l1": "Logistic (L1)", "svm_rbf": "RBF SVM", "mlp": "MLP"}
+MODEL_NAMES = {"logit_l2": "Logistic (L2)", "logit_l1": "Logistic (L1)", "svm_rbf": "RBF SVM", "mlp": "MLP",
+               "random_forest": "Random forest", "gbdt": "Gradient boosting"}
 
 
 def style() -> None:
@@ -169,6 +171,31 @@ def auc_by_year(index: Path, prices: Path, test_scores: Path, out: Path) -> None
     plt.close(fig)
 
 
+def ablation(folder: Path, out: Path) -> None:
+    """Change in ROC-AUC from adding every Reddit feature to price, per model and target."""
+    parts = []
+    for kind in ("drawdown", "rebound"):
+        table = pd.read_csv(folder / f"MARKET_{kind}_contrasts.csv")
+        parts.append(table[(table["set"] == "price_reddit") & (table["versus"] == "price")].assign(kind=kind))
+    table = pd.concat(parts)
+    models = [m for m in MODEL_NAMES if m in set(table["model"])]
+    fig, ax = plt.subplots(figsize=(14, 7.4))
+    ax.axvline(0, color=MUTED, linewidth=1.2)
+    for offset, (kind, color) in zip((-0.17, 0.17), (("drawdown", BLUE), ("rebound", ORANGE))):
+        part = table[table["kind"] == kind].set_index("model").loc[models]
+        y = np.arange(len(models)) + offset
+        ax.hlines(y, part["low"], part["high"], color=color, linewidth=2.5)
+        ax.plot(part["diff"], y, "o", color=color, markersize=9, markeredgecolor=SURFACE, markeredgewidth=1.5,
+                label=f"{kind.capitalize()} ≥ 5%")
+    ax.set_yticks(np.arange(len(models)), [MODEL_NAMES[m] for m in models])
+    ax.invert_yaxis()
+    ax.set_xlabel("Change in ROC-AUC, price + all Reddit features vs price only (95% interval)")
+    recessive_grid(ax, "x")
+    ax.legend(loc="lower right", bbox_to_anchor=(1.0, 1.0), ncol=2, borderaxespad=0.2)
+    fig.savefig(out, dpi=200, bbox_inches="tight")
+    plt.close(fig)
+
+
 def run(args: argparse.Namespace) -> int:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -178,6 +205,8 @@ def run(args: argparse.Namespace) -> int:
     echo_profile(Path(args.lead_lag) / "MARKET_profile.csv", out / "echo_profile.png")
     main_contrast(Path(args.models), Path(args.models_test), out / "main_contrast.png")
     auc_by_year(Path(args.index), prices, Path(args.models_test) / "MARKET_drawdown_scores.csv", out / "auc_by_year.png")
+    if (Path(args.ablation) / "MARKET_drawdown_contrasts.csv").exists():
+        ablation(Path(args.ablation), out / "ablation.png")
     print(f"Wrote {out}.")
     return 0
 
@@ -190,6 +219,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--lead-lag", default="results/lead_lag")
     p.add_argument("--models", default="results/models")
     p.add_argument("--models-test", default="results/models_test")
+    p.add_argument("--ablation", default="results/ablation")
     p.add_argument("--out", default="results/figures")
     return p
 

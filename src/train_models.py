@@ -26,6 +26,15 @@ The test year is scored once, by models fit on every earlier day less the embarg
 
     python src/train_models.py --end 2026-11-01 --test-start 2025-11-01 --out results/models_test
 
+Robustness checks, on pre-test days only. --exclude START END drops the rows dated in
+that window. --vol-threshold C replaces the fixed threshold with C times the past
+20-day volatility of daily returns, scaled to the horizon (C x vol x sqrt(20)), so an
+event means a move that is large for its own time; under a random walk, C = 1.25
+gives an event rate near 21%, close to the fixed 5% target's:
+
+    python src/train_models.py --exclude 2021-01-01 2021-03-01 --out results/robustness/no_gme/models
+    python src/train_models.py --vol-threshold 1.25 --out results/robustness/vol_threshold/models
+
 Output
 ------
     results/models/<scope>_<target>_scores.csv        ROC-AUC, PR-AUC, and Brier score per group and model
@@ -49,7 +58,7 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVC
 
 from build_index import rolling_z
-from lead_lag import FEAR_PARTS, VOLATILITY_WINDOW, future_extremes
+from lead_lag import FEAR_PARTS, VOLATILITY_WINDOW, future_extremes, outside
 
 TARGETS = {"drawdown": ("max_drawdown", -1), "rebound": ("max_runup", 1)}
 PRICE_FEATURES = ["ret_1", "ret_5", "ret_20", "ret_60", "vol", "volume_z", "rsi", "macd"]
@@ -84,11 +93,19 @@ def price_features(prices: pd.DataFrame, vix: pd.Series | None = None) -> pd.Dat
     return table
 
 
-def make_target(adj_close: pd.Series, kind: str, threshold: float, horizon: int) -> pd.Series:
-    """1 if the move over the next `horizon` days passes the threshold; missing if unfinished."""
+def make_target(adj_close: pd.Series, kind: str, threshold: float | pd.Series, horizon: int) -> pd.Series:
+    """1 if the move over the next `horizon` days passes the threshold; missing if unfinished.
+
+    The threshold is one number, or a series by date (known at each day's close)."""
     column, sign = TARGETS[kind]
     move = future_extremes(adj_close, horizon)[column]
     return (sign * move >= threshold).astype(float).where(move.notna())
+
+
+def event_threshold(vol: pd.Series, args: argparse.Namespace) -> float | pd.Series:
+    """The fixed threshold, or with --vol-threshold C, C times past volatility scaled to the horizon."""
+    scale = getattr(args, "vol_threshold", None)
+    return args.threshold if scale is None else scale * vol * np.sqrt(args.horizon)
 
 
 def feature_groups(available: set[str], price_columns: list[str]) -> dict[str, list[str]]:
@@ -253,8 +270,10 @@ def scope_design(index: pd.DataFrame, scope: str, price_ticker: str, folder: Pat
     chosen = index[index["scope"] == scope].set_index("trade_date")
     table = features.join(chosen[[c for c in chosen.columns if c.endswith("_z")]], how="inner")
     table = table[(table.index >= pd.Timestamp(args.start)) & (table.index < pd.Timestamp(args.end))].dropna()
+    table = table[outside(table.index, getattr(args, "exclude", None))]
+    threshold = event_threshold(features["vol"], args)
     for kind in TARGETS:
-        table[f"target_{kind}"] = make_target(prices["adj_close"], kind, args.threshold, args.horizon).reindex(table.index)
+        table[f"target_{kind}"] = make_target(prices["adj_close"], kind, threshold, args.horizon).reindex(table.index)
     return table.assign(ticker=scope)
 
 
@@ -303,7 +322,10 @@ def run(args: argparse.Namespace) -> int:
         scores.to_csv(out / f"{label}_{kind}_scores.csv", index=False)
         contrasts.to_csv(out / f"{label}_{kind}_contrasts.csv", index=False)
         calibration.to_csv(out / f"{label}_{kind}_calibration.csv", index=False)
-        log(f"\n--- {kind} (threshold {args.threshold:.0%}, next {args.horizon} days)")
+        size = (f"{args.vol_threshold} x past volatility x sqrt({args.horizon})" if getattr(args, "vol_threshold", None)
+                else f"{args.threshold:.0%}")
+        events = int(table[f"target_{kind}"].sum())
+        log(f"\n--- {kind} (threshold {size}, next {args.horizon} days; {events} event days)")
         log(scores.to_string(index=False, float_format=lambda v: f"{v:.3f}"))
         if len(contrasts):
             log(contrasts.to_string(index=False, float_format=lambda v: f"{v:.3f}"))
@@ -320,6 +342,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--max-svm-rows", type=int, default=10_000, help="cap on the RBF SVM's training rows")
     p.add_argument("--prices", default="data/raw/prices")
     p.add_argument("--threshold", type=float, default=0.05, help="size of move that counts as an event")
+    p.add_argument("--vol-threshold", type=float, metavar="C",
+                   help="instead of --threshold: C times the past 20-day volatility times sqrt(horizon) (robustness check)")
+    p.add_argument("--exclude", nargs=2, metavar=("START", "END"),
+                   help="drop rows dated from START up to END, exclusive (robustness checks)")
     p.add_argument("--horizon", type=int, default=20, help="days ahead, also used as the embargo")
     p.add_argument("--min-train", type=int, default=252, help="days in the first training window")
     p.add_argument("--val-size", type=int, default=63, help="days in each validation block")

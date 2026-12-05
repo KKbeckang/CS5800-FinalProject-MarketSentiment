@@ -258,3 +258,28 @@ def test_groups_treat_volume_as_a_price_feature(tmp_path):
 def test_bootstrap_reports_nothing_when_a_class_is_missing():
     result = tm.block_bootstrap_diff(np.zeros(100), np.arange(100.0), np.arange(100.0))
     assert np.isnan(result["diff"])
+
+
+def test_volatility_threshold_scales_with_past_volatility_only():
+    prices = _prices()
+    vol = tm.price_features(prices)["vol"]
+    args = tm.build_parser().parse_args(["--vol-threshold", "1.25"])
+    threshold = tm.event_threshold(vol, args)
+    assert np.allclose(threshold.dropna(), 1.25 * vol.dropna() * np.sqrt(20))
+    assert tm.event_threshold(vol, tm.build_parser().parse_args([])) == 0.05
+    # A per-day threshold: the same fall is an event on a calm day and not on a wild one.
+    close = pd.Series([100.0, 100.0, 94.0, 94.0], pd.bdate_range("2021-01-04", periods=4))
+    per_day = pd.Series([0.05, 0.10, 0.05, 0.05], close.index)
+    assert list(tm.make_target(close, "drawdown", per_day, horizon=1).iloc[:2]) == [0.0, 0.0]
+    assert tm.make_target(close, "drawdown", per_day, horizon=2).iloc[0] == 1.0
+    assert tm.make_target(close, "drawdown", per_day, horizon=2).iloc[1] == 0.0
+
+
+def test_command_line_can_leave_out_a_window_of_days(tmp_path):
+    index = _write_inputs(tmp_path, ["AAA"])
+    args = _common_args(tmp_path, index) + ["--scope", "MARKET", "--price-ticker", "SPY",
+                                            "--exclude", "2021-06-01", "2021-08-01"]
+    table, _ = tm.load_design(tm.build_parser().parse_args(args))
+    assert not ((table.index >= "2021-06-01") & (table.index < "2021-08-01")).any()
+    assert (table.index < "2021-06-01").any() and (table.index >= "2021-08-01").any()
+    assert tm.run(tm.build_parser().parse_args(args)) == 0

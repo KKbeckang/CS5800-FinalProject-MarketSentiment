@@ -17,9 +17,16 @@ Each column is also turned into a z-score against the previous 60 trading days,
 never including the current day. Generic text sentiment, if given, is averaged the
 same way so that all feature groups are built alike.
 
+By default the index uses the combined direction (screenshot first, then title, then
+body). For robustness checks, --direction-column text_direction or screenshot_direction
+builds it from one source alone; a screenshot holding both directions counts as unknown,
+as it does in the combined label. Tickers stay as in the main run, so only the
+direction labels change.
+
 Example
 -------
     python src/build_index.py --scopes MARKET TSLA --sentiment data/interim/post_sentiment.parquet
+    python src/build_index.py --direction-column screenshot_direction --out data/processed/index_daily_screenshot_only.parquet
 
 Output
 ------
@@ -38,6 +45,7 @@ from extract_tickers import nyse_sessions
 
 MARKET_SCOPE = "MARKET"
 Z_WINDOW = 60
+DIRECTION_COLUMNS = ("direction", "text_direction", "screenshot_direction")
 CLASSES = ["bull_gain", "bull_loss", "bear_gain", "bear_loss"]
 Z_COLUMNS = ["greed", "fear", "greed_minus_fear", "gain_share", "log_posts", "coverage", "bull_loss_share", "bear_gain_share"]
 
@@ -51,6 +59,13 @@ def rolling_z(series: pd.Series, window: int = Z_WINDOW) -> pd.Series:
     past = series.shift(1).rolling(window)
     std = past.std().replace(0, np.nan)
     return (series - past.mean()) / std
+
+
+def use_direction_from(posts: pd.DataFrame, column: str) -> pd.DataFrame:
+    """Take the direction from one labeling source; a screenshot with both directions is unknown."""
+    if column == "direction":
+        return posts
+    return posts.assign(direction=posts[column].replace({"mixed": "unknown"}))
 
 
 def select_scope(posts: pd.DataFrame, scope: str) -> pd.DataFrame:
@@ -112,7 +127,7 @@ def build_scope(posts: pd.DataFrame, scope: str, sessions: pd.DatetimeIndex, sen
 
 
 def run(args: argparse.Namespace) -> int:
-    posts = pd.read_parquet(args.posts)
+    posts = use_direction_from(pd.read_parquet(args.posts), args.direction_column)
     posts = posts[(posts["trade_date"] >= pd.Timestamp(args.start)) & (posts["trade_date"] < pd.Timestamp(args.end))]
     if posts.empty:
         raise SystemExit(f"No posts between {args.start} and {args.end}.")
@@ -139,6 +154,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--scopes", nargs="+", default=[MARKET_SCOPE], help="MARKET and any stock tickers")
     p.add_argument("--start", default="2019-10-01", help="first trade date")
     p.add_argument("--end", default="2027-01-01", help="last trade date, exclusive")
+    p.add_argument("--direction-column", default="direction", choices=DIRECTION_COLUMNS,
+                   help="combined label (default), or one source alone for robustness checks")
     p.add_argument("--out", default="data/processed/index_daily.parquet")
     return p
 

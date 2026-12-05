@@ -18,7 +18,7 @@
 
 - 已完成：选题、IEEE 格式提案、仓库框架、帖子抓取脚本和测试；一个月试抓（接口格式已确认）；OCR 可行性测试。
 - PoC 已跑通（31,289 条帖子，大盘加 9 只股票）：代码提取和交易日对齐、12 个标的的价格、24,386 条带图帖子的 OCR、VADER 和 FinBERT、每日指数、领先还是回声的检验、走步模型，只用文字和加上 OCR 各跑一遍。
-- 金标准改成 50 条核对（12 月 2 日，作者没有时间标 300–500 条）：标注页已生成，等作者标。方向分类器（`src/train_direction.py`，只用模拟数据测过）因此不用，列为后续工作。做法见第 2 节"标签准确率怎么测"。
+- 金标准改成 50 条核对（12 月 2 日，作者没有时间标 300–500 条）：12 月 5 日作者已标完，结果见下面"50 条核对已打分"和第 2 节。方向分类器（`src/train_direction.py`，只用模拟数据测过）因此不用，列为后续工作。做法见第 2 节"标签准确率怎么测"。
 - 全量抓取已完成（11 月 2 日）：714 个窗口全部完成，329,020 条（Gain 217,048，Loss 111,972），没有重复 id，没有作者字段。代码提取和交易日对齐也跑完了，留下 329,015 条。
 - 全量 OCR 已完成（11 月 3 日）：180,372 条带图的帖子全部有记录，没有重复，没有遗漏（24,386 条沿用 PoC 的结果）。第一次运行有 41 条因网络问题没读到，重跑一次后全部读完。197,324 张图（每条最多 3 张）里读出 120,184 张（60.9%）；至少读出一张图的帖子占 60.2%，按年 52–69%，2020 年最低。所以图片失效不只是年代久远造成的，被删的帖子很可能占了大头（见第 3 节的小样本）。全量的覆盖率要等标注后重算。
 - 股票代码核对已完成（11 月 5 日）：补了停用词、退市和改名清单，规则改过两轮，最后一轮抽查 93 条完全正确（见第 6 节第 1 步）。股票池里 `LINE`、`TD` 被移出，`SNAP`、`ZOM` 补进来。找到代码的帖子从 30.9% 升到 34.0%，大盘帖从 7,713 条增加到 8,567 条。PoC 用的是旧规则，没有重跑。
@@ -40,9 +40,12 @@
 - 测试年之前的探索已跑完（12 月 2 日）：领先/回声检验和走步模型，大盘和 8 只股票的面板。初步结果：分方向的指数是跟着价格走的回声，没有增量预测力。详见第 3 节开头。
 - 测试年已跑，只跑了一次（12 月 2 日）：大盘主检验的 8 个区间全部覆盖 0，和探索结果一致。250 天在领先/回声检验里最多只能得到 Holm 后 0.061，所以 greed 和 fear 判为 none，方向仍和回声一致。详见第 3 节。
 - 图和展示稿已做（12 月 5 日）：
-    - `src/make_figures.py` 从已保存的结果画 4 张图到 `results/figures/`：2025 年 4 月的押涨/押跌 Gain 帖、指数和前后 SPY 收益的相关、主检验的 AUC 差（探索和测试年）、只用价格的模型逐年 AUC。逐年那张会在测试年之前的数据上重跑一次走步模型，测试年只读已保存的分数，不重跑。
-    - 展示稿 14 页，页面英文、讲稿中文：https://claude.ai/artifact/B5pLX5qb1SmUFHBtzL9Av5 。第 12 页的 50 条核对结果还是占位符 `[__%]`，标完后填。
-- 未开始：50 条核对（需要作者本人，约 15 分钟）、校准图、稳健性检验、回测、报告正文。
+    - `src/make_figures.py` 从已保存的结果画 5 张图到 `results/figures/`：2025 年 4 月的押涨/押跌 Gain 帖、指数和前后 SPY 收益的相关、主检验的 AUC 差（探索和测试年）、只用价格的模型逐年 AUC、消融实验（价格加全部 Reddit vs 只用价格，6 个模型）。逐年那张会在测试年之前的数据上重跑一次走步模型，测试年只读已保存的分数，不重跑。
+    - 展示稿 18 页，页面英文、讲稿中文：https://claude.ai/artifact/B5pLX5qb1SmUFHBtzL9Av5 。12 月 5 日按评审意见加了 4 页：防泄露的时间线、稳健性检验、消融实验、为什么没有预测力（误差分析，只是和数据一致的解释，不是正式检验）；最后一页加了反馈循环这个未来方向。50 条核对的结果在"label-quality"那页。
+- 50 条核对已打分（12 月 5 日，`src/score_label_check.py`，结果在 `results/direction/`）：加权精确率 90.8%（95% 区间 79.6%–95.9%），高于事先定的 80% 线，按事先的读法标签够用。严格版（"看不出"算错）69.7%（56.4%–79.1%）。押涨 21/21 全对，押跌 9/13。详见第 2 节"核对结果"。
+- 稳健性检验已跑（12 月 5 日，只用测试年之前的数据，大盘）：去掉 2021 年 1–2 月 GameStop、只用文字标签、只用截图标签（探索性）、按波动率调整的阈值。greed 和 fear 在每一组都还是回声；主检验 32 个区间里 30 个覆盖 0，一个偏正一个偏负。零结果不变。详见第 3 节"稳健性检验"。
+- 消融实验（12 月 5 日，看过结果后才加，算探索性，只用测试年之前的数据）：只用价格、只用 Reddit、价格加全部 Reddit、价格加 Reddit 但每次去掉一组，6 个模型（原来 4 个加随机森林和梯度提升树）。详见第 3 节"消融实验"。
+- 未开始：校准图、回测、报告正文。
 
 ## 2. 研究设计（已定）
 
@@ -85,6 +88,11 @@
 - 要说得可信，必须同时报告：AUC 提升的 bootstrap 区间（说明最多能提升多少），以及标签准确率（否则可能只是标签太差）。标签准确率 12 月 2 日改成 50 条核对加两条现有证据，见下面"标签准确率怎么测"。
 - 后备方向按优先顺序：（1）散户对行情的反应：什么行情让谁来晒单、隔多久发，用现有的反向检验和发帖延迟；（2）未来 20 天的已实现波动率，控制过去的波动率；（3）极端日、散户主导的股票、GameStop 前后对比。
 - 规矩：后备方向都算探索性分析，只用测试年之前的数据，试过的全部如实报告，不能一直换到显著为止。测试年不用来挑选方向，只确认一次。
+- 之后的探索（12 月 5 日作者提出，报告里列为未来工作，不改变"回声"的主张）：晒单情绪会不会带动下一批散户买入，形成反馈循环（涨 → 晒单 → 更多人跟着买 → 再涨）。我们看不到真实的买单，只能用近似：
+    - 指数能否预测下一个交易日的异常成交量（控制过去的收益、成交量和 VIX）；
+    - 指数能否预测下一批帖子里押涨的占比或发帖量（自我激发）；
+    - 个股（GME、AMC 这类散户主导的股票）比 SPY 更可能有这种效应。
+    - 现有结果说明 SPY 的收益上看不到可预测的反馈；成交量或发帖上的循环仍可能存在，但它说的是注意力，不是价格。
 
 **标签准确率怎么测（12 月 2 日改：作者没有时间标 300–500 条金标准）**
 
@@ -100,6 +108,14 @@
 - 两类按测试年之前判出方向的帖子里的比例加权：押涨 70.2%、押跌 29.8%。每类给 Jeffreys 区间，加权后的区间从两类的 Beta 后验抽样得到。每类只有 25 条，区间大约 ±10–15 个百分点，加权后约 ±10 个百分点。
 - 加权精确率 ≥ 80%：标签够用，零结果可以按上面的表读成回声或噪音。65%–80%：标签错得不少，零结果要打折，报告写明"可能有一部分来自标签噪音"。低于 65%：标签太差，零结果只能读成"数据说不清"。
 - 局限：作者知道这 50 条都是规则判出了方向的帖子，这可能让人更少选"看不出"；50 条里只有 7 条是大盘帖，所以大盘帖的准确率没有单独估计。
+
+**核对结果（12 月 5 日标完，按上面的读法）**
+
+- 50 条全部标完：押涨 22、押跌 9、看不出 16、不是持仓 2、两边都有 1。能判断的 34 条里规则对了 30 条。
+- 主指标：加权精确率 90.8%（95% 区间 79.6%–95.9%），高于 80% 线：标签够用，零结果按回声或噪音读，不必归因于标签太差。区间下限刚好碰到 80%，要如实写。
+- 严格版（"看不出"算错）：69.7%（56.4%–79.1%），落在 65%–80% 那一档，作为下限报告。
+- 分类：押涨 21/21 全对（Jeffreys 区间 88.9%–100%），押跌 9/13（42.3%–88.6%）。押跌错的 4 条：1 条其实押涨，1 条两边都有，2 条不是持仓。
+- 分来源（看完结果才拆的，只作描述）：截图判出的 31 条对了 29 条；标题判出的 18 条里 15 条作者判断不了（多半截图已失效），能判断的 3 条只对 1 条。所以标题标签的准确率基本不知道，而全量里约 37% 的方向来自标题（20,097 / 54,011）。这一点写进局限。
 
 **预测目标**
 
@@ -135,7 +151,9 @@
 - 模型：L1/L2 正则化逻辑回归、RBF 核 SVM、多层感知机，用 Python 的 scikit-learn。
 - 验证：按时间滚动扩展的交叉验证；最后一年（2025 年 11 月至 2026 年 10 月）留作测试集。标签看未来 20 个交易日，相邻样本的窗口是重叠的，所以训练集和验证集、测试集之间要空出 20 个交易日，否则会泄漏。
 - 指标：ROC-AUC、PR-AUC、校准曲线，特征组之间的差异用 bootstrap 置信区间。样本有时间相关性，bootstrap 要按时间分块抽。
-- 稳健性：去掉 2021 年 1–2 月 GameStop 时段、区分期权和正股、换阈值和时间窗口；去掉被删除的帖子；只用文字、不用 OCR（见第 3 节的图片偏差）。
+- 稳健性：去掉 2021 年 1–2 月 GameStop 时段、区分期权和正股、换阈值和时间窗口；去掉被删除的帖子；只用文字、不用 OCR（见第 3 节的图片偏差）；只用截图判出的方向。
+    - 最后一项是 12 月 5 日看完 50 条核对才加的（作者确认），报告里标成探索性：标题判出的 18 条里 15 条作者核对不了，截图判出的 31 条对了 29 条，所以要看去掉标题和正文标签后结论变不变。它和"只用文字"正好对称，两组一起报告。
+    - 所有稳健性检验只用测试年之前的数据，不碰测试年。
 - 解释：LASSO 系数；另做一个扣除交易成本的简单逆向回测，只用来说明结果，不作投资建议。
 
 **范围**：核心是大盘（SPY、QQQ）加讨论最多的 50 只股票，用标题和 OCR 文字分类。加分项是用 CNN 直接看截图，以及加密货币扩展。
@@ -189,7 +207,35 @@
     - 大跌：L2 −0.005 [−0.010, −0.000]，L1 −0.005 [−0.009, 0.000]，方向略微变差；SVM −0.015 [−0.044, 0.011]，MLP 0.005 [−0.013, 0.023]。
     - 大反弹：线性模型约为 0 [−0.011, 0.010]；SVM +0.030 [0.011, 0.053]，MLP −0.031 [−0.049, −0.006]，两个方向相反。面板上 SVM 的大反弹 AUC 只有 0.50–0.55，接近随机。
 - **汇总**：大盘和面板的主检验共 16 个区间，13 个覆盖 0，1 个偏向方向有用（面板大反弹的 SVM），2 个偏向没用（面板大跌的 L2，上限是 −0.0001，和面板大反弹的 MLP）。没有一致的增量。全部照实报告，不挑结果。
-- **结论（待 50 条核对）**：测试年和探索结果一致：分方向的指数没有可检测的增量预测力，领先/回声的方向和回声一致。下结论前还缺标签准确率（第 2 节"标签准确率怎么测"）。
+- **结论**：测试年和探索结果一致：分方向的指数没有可检测的增量预测力，领先/回声的方向和回声一致。50 条核对的加权精确率 90.8%，高于事先定的 80% 线，所以按事先的读法，零结果不能归咎于标签太差（第 2 节"核对结果"）。
+
+**稳健性检验（测试年之前，大盘，12 月 5 日）**
+
+表格在 `results/robustness/`（`summary_lead_lag.csv`、`summary_models.csv`，由 `src/summarize_robustness.py` 汇总）。命令见第 5 节第 8 步。
+
+- **领先/回声**：`greed`、`fear`、`greed − fear` 在主结果和三组换输入的检验里都是回声（反向 Holm 0.016，正向 Holm 1.0）；朴素 Gain 占比都是 none。按波动率调整阈值只改模型的目标，领先/回声用的是连续收益，不受影响。
+- **主检验（加分方向指数 vs 不加，8 个区间一组）**：
+
+| 检验 | 覆盖 0 的区间 | 不覆盖 0 的 |
+| --- | --- | --- |
+| 主结果 | 7/8 | MLP 大反弹 −0.037 [−0.080, −0.002] |
+| 去掉 2021 年 1–2 月 GameStop（1,097 天） | 8/8 | |
+| 只用文字标签 | 8/8 | |
+| 只用截图标签（探索性） | 7/8 | SVM 大跌 +0.027 [0.002, 0.057]，但加了之后 AUC 0.585 仍低于只用价格的 0.590 |
+| 按波动率调整的阈值（1.25 × 过去 20 天波动率 × √20） | 7/8 | SVM 大反弹 −0.024 [−0.046, −0.003] |
+
+- 四组检验共 32 个区间，30 个覆盖 0，一个偏正一个偏负。95% 区间下纯随机也会有 1–2 个不覆盖 0，所以和零结果一致。
+- 按波动率调整的阈值下，大跌 230 天、大反弹 236 天（共 1,135 天），事件率和固定 5% 差不多；只用价格的 AUC 变成大跌约 0.52、大反弹约 0.57（固定 5% 时是 0.43–0.59 和 0.67–0.74）。可能的解释：固定阈值在高波动时期更容易触发，价格模型靠波动率就能猜中一部分；这只是推测，没有单独检验。
+- "去掉被删的帖子""区分期权和正股"还没做，时间不够的话列为局限。
+
+**消融实验（测试年之前，大盘，12 月 5 日，探索性）**
+
+12 月 5 日作者转来的评审意见建议做"只用价格 vs 价格加 Reddit"的对比，并且多换几种模型，所以在看过主结果之后加了这一组，标成探索性。表格在 `results/ablation/`，图是 `results/figures/ablation.png`，命令见第 5 节第 9 步。1,135 个打分日，大跌 212 次、大反弹 228 次。
+
+- **价格加全部 Reddit 特征 vs 只用价格**（12 个区间）：10 个覆盖 0，2 个在 0 以下（大跌的 L2 −0.015 [−0.027, −0.002]、L1 −0.012 [−0.022, −0.002]），没有一个在 0 以上。随机森林 −0.014 [−0.038, 0.005] 和 +0.000，梯度提升树 −0.002 和 +0.003。加上 Reddit 特征不会更好，线性模型还略差。
+- **只用 Reddit vs 只用价格**：12 个区间里 11 个明显更差（只有 SVM 大跌覆盖 0）。只用 Reddit 的 AUC：大跌 0.36–0.51，大反弹 0.47–0.53，基本是随机或更差。
+- **每次去掉一组**（语气、关注度、Gain 占比、方向，4 组 × 6 个模型 × 2 个目标 = 48 个区间）：45 个覆盖 0。不覆盖的 3 个：SVM 大跌去掉关注度后反而更好（−0.025）、MLP 大反弹去掉语气后变差（+0.050）、L1 大反弹去掉 Gain 占比（−0.001，几乎为 0）。方向不对称，数量和纯随机预期的 2–3 个差不多，看不出哪一组特征有稳定的贡献。
+- 读法：这一组没有事先定好，只用来回应评审意见，不改变主结论。只报告 ROC-AUC 和 PR-AUC（不依赖阈值），没有报告 F1；连续收益的预测力由领先/回声检验的正向部分回答。
 
 数据拿得到，量也够；关键发现是"Gain 不等于贪婪"，这是整个设计的出发点。
 
@@ -336,9 +382,9 @@ python -m venv .venv
 .\.venv\Scripts\python.exe src\download_prices.py
 ```
 
-**4. 50 条核对（作者本人来标，约 15 分钟）**
+**4. 50 条核对（作者本人来标，约 15 分钟；已于 12 月 5 日标完并打分）**
 
-核对页已经生成，不用重跑。重新生成的命令（会得到同样的 50 条）：
+核对页已经生成，不用重跑。标注导出在 `data\interim\gold_check_labels.csv`（只在本地）。重新生成的命令（会得到同样的 50 条）：
 
 ```powershell
 .\.venv\Scripts\python.exe src\make_gold_sample.py --check-per-class 25
@@ -395,6 +441,40 @@ $env:PYTHONUTF8 = '1'
 ```
 
 - 读探索和测试年已保存的结果，写到 `results\figures\`，大约 1 分钟。不会重跑测试年。
+- 如果 `results\ablation\` 里有消融结果，会多画一张 `ablation.png`。
+
+**8. 稳健性检验（只用测试年之前的数据，大盘）**
+
+```powershell
+$env:PYTHONUTF8 = '1'
+New-Item -ItemType Directory -Force data\processed\robustness
+.\.venv\Scripts\python.exe -W ignore src\build_index.py --scopes MARKET --sentiment data\interim\post_sentiment.parquet --direction-column text_direction --out data\processed\robustness\index_text_only.parquet
+.\.venv\Scripts\python.exe -W ignore src\build_index.py --scopes MARKET --sentiment data\interim\post_sentiment.parquet --direction-column screenshot_direction --out data\processed\robustness\index_screenshot_only.parquet
+.\.venv\Scripts\python.exe src\lead_lag.py --index data\processed\index_daily.parquet --scope MARKET --price-ticker SPY --drawdown 0.05 --runup 0.05 --exclude 2021-01-01 2021-03-01 --out results\robustness\no_gme\lead_lag
+.\.venv\Scripts\python.exe src\train_models.py --index data\processed\index_daily.parquet --scope MARKET --price-ticker SPY --threshold 0.05 --exclude 2021-01-01 2021-03-01 --out results\robustness\no_gme\models
+.\.venv\Scripts\python.exe src\lead_lag.py --index data\processed\robustness\index_text_only.parquet --scope MARKET --price-ticker SPY --drawdown 0.05 --runup 0.05 --out results\robustness\text_only\lead_lag
+.\.venv\Scripts\python.exe src\train_models.py --index data\processed\robustness\index_text_only.parquet --scope MARKET --price-ticker SPY --threshold 0.05 --out results\robustness\text_only\models
+.\.venv\Scripts\python.exe src\lead_lag.py --index data\processed\robustness\index_screenshot_only.parquet --scope MARKET --price-ticker SPY --drawdown 0.05 --runup 0.05 --out results\robustness\screenshot_only\lead_lag
+.\.venv\Scripts\python.exe src\train_models.py --index data\processed\robustness\index_screenshot_only.parquet --scope MARKET --price-ticker SPY --threshold 0.05 --out results\robustness\screenshot_only\models
+.\.venv\Scripts\python.exe src\train_models.py --index data\processed\index_daily.parquet --scope MARKET --price-ticker SPY --threshold 0.05 --vol-threshold 1.25 --out results\robustness\vol_threshold\models
+.\.venv\Scripts\python.exe src\summarize_robustness.py
+```
+
+- `--direction-column` 用 `text_direction` 或 `screenshot_direction` 代替合并后的方向，截图上两个方向都有的算未知；股票代码不变。
+- `--exclude START END` 把这段日子的指数设成空，领先/回声和模型都不用这些天。
+- `--vol-threshold 1.25`：门槛是 1.25 × 过去 20 天日收益的标准差 × √20。随机游走下事件率约 21%，和固定 5% 接近。
+- 每条命令几分钟。`summarize_robustness.py` 只读结果，把主结果和四组汇总到 `results\robustness\summary_*.csv`。
+
+**9. 消融实验（探索性，只用测试年之前的数据，大盘）**
+
+```powershell
+$env:PYTHONUTF8 = '1'
+.\.venv\Scripts\python.exe -W ignore src\ablation.py --index data\processed\index_daily.parquet --scope MARKET --price-ticker SPY --threshold 0.05 --out results\ablation
+```
+
+- 特征组：只用价格、只用 Reddit、价格加全部 Reddit，再从价格加全部 Reddit 里每次去掉一组（语气：FinBERT 和 VADER；关注度：发帖量；Gain 占比；方向：greed、fear 和方向覆盖率）。
+- 模型：原来的 4 个，加随机森林和梯度提升树（scikit-learn 的 `HistGradientBoostingClassifier`，和 XGBoost 同一类）。验证方法和主检验相同（走步、空出 20 天、分块 bootstrap）。
+- 脚本拒绝 2025 年 11 月以后的日子，所以不会碰测试年。大约 6 分钟。
 
 **常见问题**
 
@@ -458,6 +538,8 @@ $env:PYTHONUTF8 = '1'
 6. **建模与评估**（`src/train_models.py`，已写好；个股面板用 `--pool`，按日期切分；校准表已有，校准图还没画）
     - 各特征组 × 模型，按时间滚动验证并空出 20 个交易日，最后一年做测试。测试年用 `--test-start 2025-11-01 --end 2026-11-01`，模型只训练一次（命令见第 5 节）。
     - 做完：`results/` 里有 ROC-AUC、PR-AUC 表格（带分块 bootstrap 置信区间）、校准图和稳健性检验。
+    - 稳健性检验（只用测试年之前的数据）：大盘的四组已跑完（12 月 5 日，结果见第 3 节，命令见第 5 节第 8 步）。还没做：同样四组在 8 只股票的面板上、去掉被删的帖子、区分期权和正股。
+    - 消融实验已跑完（12 月 5 日，探索性，第 5 节第 9 步）。
 7. **加密货币扩展**（加分项，时间允许再做）
     - 抓 r/CryptoCurrency 和 r/SatoshiStreetBets。它们没有统一的 Gain/Loss flair，抓取脚本要加一个不按 flair 筛选的模式。
     - 用 WSB 训练好的分类器识别晒单，和 alternative.me 的 Crypto Fear & Greed Index 对比；价格从交易所公开接口拿。

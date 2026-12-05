@@ -35,6 +35,12 @@ a significant result.
 
 By default only dates before the held-out test year are used.
 
+For a robustness check, --exclude START END leaves out the index days in that window
+(for example the GameStop squeeze, 2021-01-01 to 2021-03-01). The index is missing
+there, so those days leave every test and every shifted copy. Price controls keep
+their full history, and the 60-day z-score baselines of the weeks after the window
+still include it.
+
 Example
 -------
     python src/lead_lag.py --index data/processed/index_daily.parquet --scope SPY
@@ -333,6 +339,14 @@ def event_table(columns: dict[str, pd.Series], adj_close: pd.Series, controls: p
 # Command line
 # ---------------------------------------------------------------------------
 
+def outside(dates, exclude: list[str] | None):
+    """True for dates outside the excluded window [start, end), and everywhere when there is none."""
+    if not exclude:
+        return np.ones(len(dates), dtype=bool)
+    start, end = pd.Timestamp(exclude[0]), pd.Timestamp(exclude[1])
+    return np.asarray(~((dates >= start) & (dates < end)))
+
+
 def controls_with_vix(returns: pd.Series, prices_folder: Path) -> pd.DataFrame:
     """Price controls, plus the VIX level when its file is there."""
     controls = price_controls(returns)
@@ -362,6 +376,7 @@ def load_inputs(args: argparse.Namespace) -> tuple[dict[str, dict[str, pd.Series
     # Controls and returns need history from before the window, so only the index is cut to it.
     returns = np.log(adj_close).diff()
     in_window = (table.index >= pd.Timestamp(args.start)) & (table.index < pd.Timestamp(args.end))
+    in_window &= outside(table.index, getattr(args, "exclude", None))
     families = {prefix: {name: table.loc[in_window, name].reindex(returns.index) for name in names}
                 for prefix, names in column_families(table.columns, args.columns).items()}
     return families, returns, adj_close
@@ -372,6 +387,7 @@ def run_panel(args: argparse.Namespace, out: Path) -> int:
     table = pd.read_parquet(args.index)
     table = table[(table["scope"] != "MARKET") & (table["trade_date"] >= pd.Timestamp(args.start))
                   & (table["trade_date"] < pd.Timestamp(args.end))]
+    table = table[outside(table["trade_date"], getattr(args, "exclude", None))]
     folder = Path(args.prices)
     market = np.log(pd.read_csv(folder / "SPY.csv", parse_dates=["date"], index_col="date")["adj_close"]).diff()
     returns = {}
@@ -435,6 +451,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--out", default="results/lead_lag")
     p.add_argument("--start", default="2019-10-01")
     p.add_argument("--end", default="2025-11-01", help="exclusive; the default leaves out the test year")
+    p.add_argument("--exclude", nargs=2, metavar=("START", "END"),
+                   help="leave out index days from START up to END, exclusive (robustness checks)")
     p.add_argument("--drawdown", type=float, default=0.05, help="fall that counts as a large drawdown")
     p.add_argument("--runup", type=float, default=0.05, help="rise that counts as a large rebound")
     p.add_argument("--event-horizon", type=int, default=20)

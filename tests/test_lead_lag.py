@@ -316,3 +316,23 @@ def test_event_test_reports_nothing_when_there_are_no_events():
     result = ll.event_shift_test(pd.Series(0.0, _dates(n)), pd.Series(np.arange(n, dtype=float), _dates(n)),
                                  pd.DataFrame({"c": np.arange(n, dtype=float) % 7}, _dates(n)), n_shifts=10)
     assert np.isnan(result["p"]) and result["events"] == 0
+
+
+def test_excluded_window_leaves_the_index_missing_there_and_nowhere_else(tmp_path):
+    rng = np.random.default_rng(12)
+    n = 300
+    dates = _dates(n)
+    pd.DataFrame({"date": dates, "adj_close": 100 * np.exp(np.cumsum(rng.normal(0, 0.01, n)))}).to_csv(tmp_path / "SPY.csv", index=False)
+    path = tmp_path / "index.parquet"
+    pd.DataFrame({"trade_date": dates, "scope": "SPY", "greed_z": _ar1(rng, 0.5, n)}).to_parquet(path)
+    start, end = dates[100], dates[130]
+    args = ll.build_parser().parse_args(["--index", str(path), "--prices", str(tmp_path), "--out", str(tmp_path / "out"),
+                                         "--start", "2019-01-01", "--shifts", "9", "--scope", "SPY",
+                                         "--exclude", f"{start:%Y-%m-%d}", f"{end:%Y-%m-%d}"])
+    families, _, _ = ll.load_inputs(args)
+    greed = families[""]["greed_z"]
+    window = (greed.index >= start) & (greed.index < end)
+    assert greed[window].isna().all() and greed[~window & greed.index.isin(dates)].notna().all()
+    assert ll.run(args) == 0
+    assert list(ll.outside(pd.DatetimeIndex(["2021-01-04", "2021-02-01", "2021-03-01"]), ["2021-01-01", "2021-03-01"])) == [False, False, True]
+    assert ll.outside(dates, None).all()
