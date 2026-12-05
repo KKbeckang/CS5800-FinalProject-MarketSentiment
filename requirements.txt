@@ -23,5 +23,8 @@ transformers>=4.40
 statsmodels>=0.14
 scikit-learn>=1.8
 
+# Figures
+matplotlib>=3.9
+
 # Tests
 pytest>=7

@@ -62,12 +62,14 @@ CS5800-FinalProject-MarketSentiment/
 │   ├── text_sentiment.py    step 5: generic text sentiment baselines (VADER, FinBERT)
 │   ├── build_index.py       step 5: daily greed and fear index
 │   ├── lead_lag.py          step 6: does the index lead prices or echo them?
-│   └── train_models.py      step 7: walk-forward comparison of feature groups
+│   ├── train_models.py      step 7: walk-forward comparison of feature groups
+│   └── make_figures.py      figures for the presentation and the report
 ├── tests/               automated tests (no network; mock API, fake prices, simulated series)
 ├── data/                local data, not committed (see data/README.md)
 ├── notebooks/           exploration
 ├── results/             figures and tables
-│   └── pilot/             daily Gain/Loss counts around the April 2025 sell-off
+│   ├── pilot/             daily Gain/Loss counts around the April 2025 sell-off
+│   └── figures/           figures drawn by make_figures.py from the saved results
 ├── reports/             final report (IEEE format)
 └── docs/proposal/       project proposal (PDF and LaTeX)
 ```
