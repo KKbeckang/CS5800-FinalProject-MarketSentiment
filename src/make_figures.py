@@ -17,6 +17,8 @@ Output
     results/figures/auc_by_year.png      price-only drawdown model, ROC-AUC by year
     results/figures/ablation.png         what all Reddit features add to price, six models (pre-test ablation)
     results/figures/calibration.png      predicted against observed rates, L2 logistic, pre-test
+    results/figures/lasso_path.png       LASSO coefficient paths and the one-SE choice, pre-test (exploratory)
+    results/figures/hmm_regimes.png      HMM stress regimes on SPY, and the index around stress onsets (exploratory)
 """
 from __future__ import annotations
 
@@ -220,6 +222,75 @@ def calibration(models: Path, out: Path, model: str = "logit_l2", min_days: int 
     plt.close(fig)
 
 
+def lasso_path(folder: Path, out: Path) -> None:
+    """LASSO coefficients as the penalty is relaxed; price inputs in gray, Reddit inputs in color."""
+    fig, axes = plt.subplots(1, 2, figsize=(16, 6.8), sharey=False)
+    colors = {"direction": BLUE, "tone": ORANGE, "attention": ORANGE, "gain": ORANGE}
+    for ax, kind in zip(axes, ("drawdown", "rebound")):
+        path = pd.read_csv(folder / f"MARKET_{kind}_path.csv")
+        cv = pd.read_csv(folder / f"MARKET_{kind}_cv.csv")
+        best = cv.loc[cv["loss"].idxmin()]
+        within = cv[(cv["loss"] <= best["loss"] + best["se"]) & (cv["C"] <= best["C"])]
+        chosen = within["C"].min()
+        ax.axhline(0, color=MUTED, linewidth=1)
+        for block in ("price", "attention", "tone", "gain", "direction"):  # Reddit drawn last, on top
+            for name, part in path[path["block"] == block].groupby("input"):
+                ax.plot(part["C"], part["coef"], color=colors.get(block, "#B8B5AC"),
+                        linewidth=2.4 if block != "price" else 1.8, zorder=3 if block != "price" else 2)
+        ax.axvline(chosen, color=INK, linewidth=1.5, linestyle="--")
+        ax.text(chosen * 1.15, 0.97, "one-SE choice", transform=ax.get_xaxis_transform(), fontsize=19, color=INK, va="top")
+        ax.set_xscale("log")
+        ax.set_title(f"{kind.capitalize()} ≥ 5%", loc="left")
+        ax.set_xlabel("C (weaker penalty →)")
+        recessive_grid(ax)
+    axes[0].set_ylabel("Coefficient (standardized inputs)")
+    handles = [plt.Line2D([], [], color="#B8B5AC", linewidth=2, label="Price inputs"),
+               plt.Line2D([], [], color=BLUE, linewidth=2.4, label="Direction (greed, fear, coverage)"),
+               plt.Line2D([], [], color=ORANGE, linewidth=2.4, label="Other Reddit (tone, posts, Gain share)")]
+    axes[0].legend(handles=handles, loc="upper left", bbox_to_anchor=(0.0, -0.2), ncol=3, borderaxespad=0.0)
+    fig.savefig(out, dpi=200, bbox_inches="tight")
+    plt.close(fig)
+
+
+def hmm_regimes(folder: Path, prices: Path, out: Path, reach: int = 20) -> None:
+    """Left: SPY with the HMM's stressed days shaded. Right: fear and post volume around stress onsets."""
+    prob = pd.read_csv(folder / "stress_prob.csv", parse_dates=["date"], index_col="date")["stress_prob_full_fit"]
+    spy = pd.read_csv(prices / "SPY.csv", parse_dates=["date"], index_col="date")["adj_close"].reindex(prob.index)
+    study = pd.read_csv(folder / "event_study.csv")
+    study = study[study["offset"].between(-reach, reach)]
+    fig, (left, right) = plt.subplots(1, 2, figsize=(17, 6.6), gridspec_kw={"width_ratios": [1.25, 1], "wspace": 0.22})
+    stress = (prob > 0.5).to_numpy()
+    left.fill_between(prob.index, 0, 1, where=stress, transform=left.get_xaxis_transform(), color="#E8E5DC",
+                      step="mid", linewidth=0, zorder=0)
+    left.plot(spy.index, spy.to_numpy(), color=INK, linewidth=1.6)
+    left.set_yscale("log")
+    left.set_yticks([250, 350, 500, 650], ["250", "350", "500", "650"])
+    left.minorticks_off()
+    left.set_ylabel("SPY (adjusted, log scale)")
+    left.text(0.01, 0.98, "shaded: stressed state", transform=left.transAxes, fontsize=19, color=MUTED, va="top")
+    recessive_grid(left)
+    right.axvspan(-reach - 0.5, -0.5, color="#ECEAE2", zorder=0)
+    right.axhline(0, color=MUTED, linewidth=1)
+    right.axvline(0, color=INK, linewidth=1.5, linestyle="--")
+    tests = pd.read_csv(folder / "event_tests.csv")
+    for column, color, name in (("log_posts_z", BLUE, "Post volume"), ("fear_z", ORANGE, "Fear")):
+        right.plot(study["offset"], study[column], color=color, linewidth=1.3, label=f"{name} (daily mean)")
+        for _, row in tests[tests["column"] == column].iterrows():  # thick bar: the mean over each tested window
+            start, stop = (int(v) for v in row["days"].split(".."))
+            right.hlines(row["mean"], start - 0.4, stop + 0.4, color=color, linewidth=6, zorder=4)
+    right.text(-reach, 0.98, "before onset", transform=right.get_xaxis_transform(), fontsize=19, color=MUTED, va="top")
+    right.text(1.5, 0.98, "after onset", transform=right.get_xaxis_transform(), fontsize=19, color=MUTED, va="top")
+    right.text(-reach, 0.02, "bars: 10-day means", transform=right.get_xaxis_transform(), fontsize=17,
+               color=MUTED, ha="left", va="bottom")
+    right.set_xlim(-reach - 0.5, reach + 0.5)
+    right.set_xlabel("Trading days from the start of a stress spell")
+    right.set_ylabel("Mean z-score (8 onsets)")
+    recessive_grid(right)
+    right.legend(loc="lower right", bbox_to_anchor=(1.0, 1.0), ncol=2, borderaxespad=0.2)
+    fig.savefig(out, dpi=200, bbox_inches="tight")
+    plt.close(fig)
+
+
 def run(args: argparse.Namespace) -> int:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -232,6 +303,10 @@ def run(args: argparse.Namespace) -> int:
     calibration(Path(args.models), out / "calibration.png")
     if (Path(args.ablation) / "MARKET_drawdown_contrasts.csv").exists():
         ablation(Path(args.ablation), out / "ablation.png")
+    if (Path(args.lasso) / "MARKET_drawdown_path.csv").exists():
+        lasso_path(Path(args.lasso), out / "lasso_path.png")
+    if (Path(args.hmm) / "stress_prob.csv").exists():
+        hmm_regimes(Path(args.hmm), prices, out / "hmm_regimes.png")
     print(f"Wrote {out}.")
     return 0
 
@@ -245,6 +320,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--models", default="results/models")
     p.add_argument("--models-test", default="results/models_test")
     p.add_argument("--ablation", default="results/ablation")
+    p.add_argument("--lasso", default="results/lasso")
+    p.add_argument("--hmm", default="results/hmm")
     p.add_argument("--out", default="results/figures")
     return p
 

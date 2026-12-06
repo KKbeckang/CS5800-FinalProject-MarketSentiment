@@ -1,0 +1,17 @@
+\begin{table*}[t]
+\centering
+\caption{Stronger text representations, on the same posts and folds as Table~\ref{tab:textfail}. Out-of-fold ROC-AUC, its difference from the original model with a 95\% interval from resampling posts, the AUC within market-index posts, and the bearish precision at the 0.9 threshold with the number of posts called bearish.}
+\label{tab:textvariants}
+\small
+\begin{tabular}{lcccc}
+\toprule
+Representation & AUC & Change in AUC & AUC, market index & Bearish precision at 0.9 \\
+\midrule
+TF-IDF words (original) & 0.679 & --- & 0.554 & 65\% (179) \\
+TF-IDF words + characters & 0.695 & \textbf{$+$0.017 [$+$0.012, $+$0.021]} & 0.572 & 60\% (329) \\
+Frozen FinBERT & 0.613 & \textbf{$-$0.066 [$-$0.078, $-$0.055]} & 0.503 & 26\% (122) \\
+Frozen Qwen2.5-0.5B & 0.651 & \textbf{$-$0.028 [$-$0.039, $-$0.018]} & 0.529 & 34\% (351) \\
+Average of the three new & 0.698 & \textbf{$+$0.020 [$+$0.012, $+$0.027]} & 0.552 & 86\% (14) \\
+\bottomrule
+\end{tabular}
+\end{table*}

@@ -1,0 +1,24 @@
+\begin{table}[t]
+\centering
+\caption{Where the text model fails. Five-fold out-of-fold ROC-AUC for bearish against bullish, by subgroup of the training posts (screenshot labels, no rule keyword in the text, before the test year), with two comparisons below the line.}
+\label{tab:textfail}
+\small
+\begin{tabular}{lrrr}
+\toprule
+Posts & $n$ & Bearish & AUC \\
+\midrule
+All training posts & 21,624 & 16.1\% & 0.679 \\
+Gain flair & 13,843 & 16.4\% & 0.692 \\
+Loss flair & 7,781 & 15.6\% & 0.653 \\
+Title only & 17,803 & 15.0\% & 0.677 \\
+Title and body & 3,821 & 21.3\% & 0.668 \\
+Ticker found & 20,488 & 16.5\% & 0.678 \\
+No ticker & 1,136 & 10.4\% & 0.693 \\
+Market index (SPY, QQQ, \ldots) & 2,693 & 46.9\% & 0.554 \\
+Single stock & 18,931 & 11.8\% & 0.673 \\
+\midrule
+Market-index flag alone & 21,624 & 16.1\% & 0.642 \\
+Text with flair $\times$ word & 21,624 & 16.1\% & 0.685 \\
+\bottomrule
+\end{tabular}
+\end{table}
