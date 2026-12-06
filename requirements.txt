@@ -16,7 +16,15 @@ yfinance>=1.0
 rapidocr>=3.0
 onnxruntime>=1.20
 
+# Steps 5 to 7: text sentiment baselines, lead-lag tests, models
+vaderSentiment>=3.3
+torch>=2.0
+transformers>=4.40
+statsmodels>=0.14
+scikit-learn>=1.8
+
+# Figures
+matplotlib>=3.9
+
 # Tests
 pytest>=7
-
-# Later steps (labeling, models) will add packages here as they are written.

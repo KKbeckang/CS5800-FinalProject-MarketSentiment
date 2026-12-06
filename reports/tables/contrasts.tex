@@ -1,0 +1,33 @@
+\begin{table*}[t]
+\centering
+\caption{Does direction add anything, before the test year? Walk-forward ROC-AUC differences with 95\% block-bootstrap intervals. Left: price, FinBERT and the gain share, plus the direction-aware index, against the same without it (the main nested test). Right: fear split into bullish losses and bearish gains, against fear as one column. Bold intervals exclude zero.}
+\label{tab:contrasts}
+\small
+\begin{tabular}{llcc}
+\toprule
+Sample and target & Model & Adding direction & Splitting fear \\
+\midrule
+\multicolumn{4}{l}{\emph{Market (SPY), 5\% drawdown: 1,135 days, 212 events}} \\
+ & L1 logit & $-$0.003 [$-$0.008, $+$0.002] & $-$0.001 [$-$0.005, $+$0.002] \\
+ & L2 logit & $-$0.003 [$-$0.010, $+$0.003] & $-$0.002 [$-$0.007, $+$0.001] \\
+ & SVM (RBF) & $+$0.014 [$-$0.010, $+$0.041] & $-$0.003 [$-$0.015, $+$0.010] \\
+ & MLP & $-$0.012 [$-$0.052, $+$0.024] & $+$0.001 [$-$0.034, $+$0.037] \\
+\multicolumn{4}{l}{\emph{Market (SPY), 5\% rebound: 1,135 days, 228 events}} \\
+ & L1 logit & $-$0.003 [$-$0.008, $+$0.002] & $-$0.001 [$-$0.005, $+$0.004] \\
+ & L2 logit & $-$0.004 [$-$0.011, $+$0.003] & $+$0.001 [$-$0.003, $+$0.005] \\
+ & SVM (RBF) & $+$0.004 [$-$0.017, $+$0.025] & $+$0.005 [$-$0.002, $+$0.013] \\
+ & MLP & \textbf{$-$0.037 [$-$0.080, $-$0.002]} & \textbf{$+$0.036 [$+$0.001, $+$0.070]} \\
+\midrule
+\multicolumn{4}{l}{\emph{Eight-stock panel, 15\% drawdown: 9,062 stock-days, 2,009 events}} \\
+ & L1 logit & $-$0.001 [$-$0.003, $+$0.002] & $+$0.001 [$-$0.001, $+$0.002] \\
+ & L2 logit & $-$0.001 [$-$0.004, $+$0.002] & $+$0.001 [$-$0.001, $+$0.003] \\
+ & SVM (RBF) & $+$0.002 [$-$0.007, $+$0.011] & $+$0.001 [$-$0.005, $+$0.007] \\
+ & MLP & $-$0.010 [$-$0.027, $+$0.006] & $+$0.006 [$-$0.009, $+$0.022] \\
+\multicolumn{4}{l}{\emph{Eight-stock panel, 15\% rebound: 9,062 stock-days, 2,505 events}} \\
+ & L1 logit & 0.000 [$-$0.004, $+$0.004] & 0.000 [$-$0.001, $+$0.001] \\
+ & L2 logit & $+$0.001 [$-$0.004, $+$0.004] & $-$0.001 [$-$0.002, 0.000] \\
+ & SVM (RBF) & $+$0.004 [$-$0.005, $+$0.015] & $-$0.001 [$-$0.006, $+$0.004] \\
+ & MLP & $-$0.002 [$-$0.014, $+$0.009] & $-$0.003 [$-$0.017, $+$0.011] \\
+\bottomrule
+\end{tabular}
+\end{table*}

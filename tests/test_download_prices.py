@@ -46,6 +46,19 @@ def test_saves_lists_missing_and_resumes(tmp_path):
     assert calls == [], "a finished ticker should not be downloaded again"
 
 
+def test_renamed_company_is_fetched_under_its_new_symbol_and_saved_under_the_old(tmp_path):
+    calls: list[str] = []
+
+    def fetch(ticker, start, end):
+        calls.append(ticker)
+        return fake_history(100)
+
+    missing = dp.download_all(["WISH", "APHA"], tmp_path, "2025-01-01", None, pause=0, min_rows=60, fetch=fetch)
+    assert calls == ["LOGC"]
+    assert (tmp_path / "WISH.csv").exists() and not (tmp_path / "LOGC.csv").exists()
+    assert list(missing["ticker"]) == ["APHA"]
+
+
 def test_history_starting_long_after_first_mention_is_flagged(tmp_path):
     fetch = lambda ticker, start, end: fake_history(100)  # starts 2025-01-06
     args = dict(pause=0, min_rows=60, fetch=fetch)

@@ -43,18 +43,33 @@ import requests
 SYMBOL_BASE_URL = "https://www.nasdaqtrader.com/dynamic/SymDir"
 SYMBOL_FILES = {"nasdaqlisted.txt": "Symbol", "otherlisted.txt": "ACT Symbol"}
 
-# Old symbols of companies that are still in the sample under a new one.
+# The API's flair filter matches words, so it also returns "Gain | NFLX" (common in
+# spring 2022) and "Verified Gain" (from late 2025). Both are plain trade reports.
+# The symbol in the flair is not used: some look like noise, such as "Loss | PL".
+PLAIN_FLAIR = re.compile(r"(?:Verified )?(Gain|Loss)(?: \| .+)?")
+
+# Old symbols of companies that are still in the sample under a new one, and a
+# common misspelling ("APPL").
 RENAMED = {
     "FB": "META", "SQ": "XYZ", "CCIV": "LCID", "DWAC": "DJT", "IPOE": "SOFI",
     "GOOG": "GOOGL", "BRK": "BRK-B", "BRKB": "BRK-B",
+    "GNUS": "TOON", "FFIE": "FFAI", "XSPA": "XWEL", "APPL": "AAPL",
 }
 
-# Delisted or merged since 2020, so missing from today's exchange lists. Without
-# these the universe would quietly exclude the stocks that collapsed.
+# Exchange-listed during the sample but missing from today's lists (delisted,
+# merged, or moved to OTC). Without these the universe would quietly exclude the
+# stocks that collapsed. Stocks that only ever traded OTC are left out: WSB's rules
+# banned them, and none comes close to the universe.
 DELISTED = set("""
-ACB APHA ATVI BBBY CEI CS CTXS DISCA EXPR FRC GPS IRNT MMAT MULN NAKD NKLA PSTH REV RIDE
-SAVA SBNY SDC SIVB SPRT TRCH TUP TWTR VIAC WISH XLNX ZNGA
+ACB APHA APRN ATVI BBBY BBIG BITF CEI CLVS CS CTXS DIDI DISCA DISH EXPR FRC FSR GOEV GPS HEXO
+IDEX IRNT MMAT MNMD MRO MULN NAKD NKLA OSTK PRTY PSTH RAD REV RIDE SAVA SAVE SBNY SDC SIVB SKLZ
+SOLO SPRT SRNE TELL TRCH TTOO TUP TWTR VIAC VISL VXRT WISH WORK WPG WWE X XELA XLNX ZNGA ZOM
 """.split())
+
+# Listed symbols that WSB uses for something else even as a cashtag: "$ROPE" is a
+# suicide joke, and the rest are cryptocurrencies whose symbols a fund or company
+# also holds. Crypto is outside this study.
+NOT_TICKERS = {"ROPE", "BCH", "BTC", "BTT", "EOS", "ETH", "LTC", "LUNC", "TRON", "XRP"}
 
 # Market-wide exposure. Index options and futures are not listed symbols, so they
 # are added here; label_direction.py needs the long/inverse split as well.
@@ -67,24 +82,38 @@ INDEX_SYMBOLS = {"SPX", "SPXW", "XSP", "NDX", "NDXP", "ES", "NQ", "VIX", "VIXW"}
 # Real tickers that also read as words, slang, or broker names: accepted only as a
 # cashtag or right before an option or share mention ("OPEN calls", "F 12c").
 CONTEXT_ONLY = set("""
-AI ALL ANY ARE AT BE BIG BULL C CAN CAR CASH COST DD EOD F FOR FUN GO GOOD HAS HE HOPE IBKR IT
-LIFE LOVE LOW M MAN NEXT NOW O ON ONE OPEN OUT PLAY R REAL RH RUN S SO SOS SEE T U UP V W X Y Z
+AA AI ALL ANY ARE AT BE BIG BULL C CAN CAR CASH COST DD EOD F FOR FUN GO GOOD HAS HE HOPE IBKR IT
+LIFE LOVE LOW M MA MAN MO MT NEXT NOW O ON ONE OPEN OUT PI PLAY R RAD REAL RH RR RUN S SAVE SE SO
+SOLO SOS SEE T TD TELL U UP V W WORK X Y Z
 """.split())
 
-# Words and slang that happen to be listed symbols; rejected unless written as a cashtag.
+# Words, slang, and abbreviations that happen to be listed symbols; rejected unless
+# written as a cashtag. "HOLD THE LINE", "HF" for hedge funds, "RC" for Ryan Cohen,
+# "SI" for short interest, and "WTI" for crude oil came from checking the most
+# frequent matches in the full sample.
 STOPWORDS = CONTEXT_ONLY | set("""
-A AAA AB AM AMA AN AND APR AS AUG B BACK BEAT BEST BF BOOM BTC BTO BY CEO CFO COO CTO D DAY DEC
-DO DR DTE DYOR E EARN EDIT EPS ETF ETH EU EV EVER EXP FA FAST FD FDS FEB FED FF FLY FML FOMO FREE
-FTW FULL G GAIN GAINZ GDP GET GF GOLD GOT GT GUH H HARD HERE HIGH HIT HODL HOLD HOME HUGE I IMO
-IPO IRA IRS ITM IV J JAN JUL JUN JUST K L LEAP LET LFG LIVE LOL LONG LOSS LOST MACD MAGA MAIN MAKE
-MANY MAR MAX ME MOON MORE MOST MOVE MY N NEW NICE NO NOT NOV NYSE OCT ODTE OF OK OR OTC OTM P PDT
-PE PM POST PSA PUMP PUT Q REDDIT RIP ROI ROPE RSI SAFE SB SEC SELL SEP SHIP SHORT SOLD STAY STC
-STOP SUB TA THE TIL TINY TLDR TO TOP TOS TP TRUE TV TWO UK US USA USD VC VERY WANT WAS WE WELL
-WIN WSB WTF YOLO YOU YTD
+A AAA AB AINT AKA AM AMA AN AND APR ARMY AS AUG B BACK BEAT BEST BF BOOM BOT BRRR BTO BY CC CD
+CENT CEO CFO COO CORP CRY CTO D DAX DAY DC DEC DEEP DIPS DO DOG DON DR DTE DYOR E EARN EASY EDIT
+EPS ETF EU EV EVER EXP FA FAST FD FDS FEB FED FF FLY FML FOMO FREE FTW FULL FUND G GAIN GAINZ GAME
+GDP GEM GET GF GL GOLD GOT GT GUH H HARD HELP HERE HF HIGH HIT HODL HOLD HOME HUGE HYSA I IG IMO
+IPO IRA IRS ITM IV J JAN JOB JUL JUN JUST K KEY KNOW L LEAP LET LFG LINE LINK LIVE LOL LONG LOSS
+LOST LOT MACD MADE MAGA MAIN MAKE MANY MAR MARS MAX MC ME MEME MF MOON MORE MOST MOVE MUST MY N
+NASA NEW NICE NO NOT NOV NYC NYSE OCT ODTE OF OK OR OTC OTM OWN P PAY PC PDT PE PLUS PM POST PR
+PS PSA PUMP PUSH PUT Q RC REDDIT RIP RISE ROAD ROI RSI SA SAFE SAY SB SEC SELL SEP SHIP SHORT SI
+SKY SOLD STAY STC STOP SUB TA TAX TECH THE TIL TILL TIME TINY TLDR TO TOP TOS TP TRUE TV TWO TY
+UI UK US USA USD USE VC VERY VS WANT WAR WAS WAY WE WEED WEEK WELL WIN WS WSB WTF WTI YEAR YOLO YOU YTD
 """.split())
 
-# Accepted in lower case too, since WSB titles are often written that way.
-LOWERCASE_TICKERS = {"aapl", "amd", "amzn", "gme", "googl", "msft", "nvda", "pltr", "qqq", "spy", "tsla"}
+# Accepted in lower case and with a capital first letter too ("Nakd", "Spy"), since
+# WSB titles are often written that way. Only symbols that are not words or names.
+LOWERCASE_TICKERS = set("""
+aapl amc amd amzn apha asts baba bbby clne clov ctrm djt gme googl intc lcid msft mstr mvis nakd
+nflx nio nok nvda ocgn pltr qqq rklb smci sndl spce spx spy sqqq tlry tqqq tsla uvxy uwmc vix wkhs zom
+""".split())
+
+# Accepted in all-caps text too ("AMC TO THE MOON"), where other capital words need
+# option or share words next to them.
+SAFE_IN_CAPS = {t.upper() for t in LOWERCASE_TICKERS} | {"BB", "NQ"}
 
 # Company names, matched exactly as written; ambiguous names ("Robinhood" the
 # broker, "Apple" in lower case) are left out or kept case-sensitive on purpose.
@@ -95,6 +124,12 @@ COMPANY_NAMES = {
     "GameStop": "GME", "Gamestop": "GME", "gamestop": "GME", "Palantir": "PLTR", "palantir": "PLTR",
     "Intel": "INTC", "Boeing": "BA", "Disney": "DIS", "Micron": "MU", "Broadcom": "AVGO", "Oracle": "ORCL",
     "Coinbase": "COIN", "coinbase": "COIN", "Rivian": "RIVN", "rivian": "RIVN", "MicroStrategy": "MSTR",
+    "Nokia": "NOK", "NOKIA": "NOK", "BlackBerry": "BB", "Blackberry": "BB", "Sundial": "SNDL", "Tilray": "TLRY",
+    "Alibaba": "BABA", "Lucid": "LCID", "Virgin Galactic": "SPCE", "Supermicro": "SMCI", "Super Micro": "SMCI",
+    "MicroVision": "MVIS", "Microvision": "MVIS", "Rocket Lab": "RKLB", "Ocugen": "OCGN", "AST SpaceMobile": "ASTS",
+    "Workhorse": "WKHS", "Aphria": "APHA", "American Airlines": "AAL", "SoFi": "SOFI", "Plug Power": "PLUG",
+    "UnitedHealth": "UNH", "Opendoor": "OPEN", "Zomedica": "ZOM", "Bed Bath": "BBBY", "Clover Health": "CLOV",
+    "Castor Maritime": "CTRM", "Trump Media": "DJT", "Rocket Companies": "RKT", "Marathon Digital": "MARA",
     "Walmart": "WMT", "Costco": "COST", "Salesforce": "CRM", "Spotify": "SPOT", "Snapchat": "SNAP",
     "S&P": "SPX", "SP500": "SPX", "Nasdaq": "NDX", "NASDAQ": "NDX",
 }
@@ -103,7 +138,8 @@ NAME_RE = re.compile(r"(?<![A-Za-z0-9])(" + "|".join(map(re.escape, COMPANY_NAME
 URL_RE = re.compile(r"\w+://\S+|www\.\S+|\b[\w.-]+\.(?:com|org|net|io)\S*", re.I)
 CASHTAG_RE = re.compile(r"(?<![A-Za-z0-9$])\$([A-Za-z]{1,5})(?![A-Za-z0-9])")
 UPPER_RE = re.compile(r"(?<![A-Za-z0-9$/&'.-])([A-Z]{1,5})(?![A-Za-z0-9&'])")
-LOWER_RE = re.compile(r"(?<![A-Za-z0-9$/&'.-])(" + "|".join(sorted(LOWERCASE_TICKERS)) + r")(?![A-Za-z0-9&'])")
+LOWER_RE = re.compile(r"(?<![A-Za-z0-9$/&'.-])(" + "|".join(
+    f"{t}|{t.capitalize()}" for t in sorted(LOWERCASE_TICKERS)) + r")(?![A-Za-z0-9&'])")
 OPTION_CONTEXT_RE = re.compile(
     r"\s+(?:\d+(?:\.\d+)?[cCpP]\b|\$?\d+(?:\.\d+)?\s*(?:calls?|puts?)\b|(?:calls?|puts?|leaps?|shares)\b)", re.I)
 SHOUTING_MIN_WORDS, SHOUTING_MIN_UPPER = 4, 0.7
@@ -132,7 +168,7 @@ def load_symbols(folder: Path) -> tuple[set[str], set[str]]:
         table = table[(table["Test Issue"] == "N") & table[column].str.fullmatch(r"[A-Z]{1,5}")]
         symbols.update(table[column])
         etfs.update(table.loc[table["ETF"] == "Y", column])
-    symbols |= DELISTED | INDEX_SYMBOLS | set(RENAMED)
+    symbols = (symbols | DELISTED | INDEX_SYMBOLS | set(RENAMED)) - NOT_TICKERS
     return symbols, etfs | MARKET
 
 
@@ -166,7 +202,7 @@ def find_tickers(text: str, symbols: set[str]) -> list[str]:
         if word in CONTEXT_ONLY:
             if has_context:
                 found.append((m.start(), word))
-        elif word not in STOPWORDS and (not shouting or has_context):
+        elif word not in STOPWORDS and (not shouting or has_context or word in SAFE_IN_CAPS):
             found.append((m.start(), word))
 
     if not shouting:
@@ -230,6 +266,12 @@ def assign_trade_dates(created_utc: np.ndarray, sessions: pd.DatetimeIndex, clos
 # Main table
 # ---------------------------------------------------------------------------
 
+def flair_outcome(flair) -> str | None:
+    """Gain or Loss, or None for a free-form flair such as "Gain?" that is not a plain trade report."""
+    match = PLAIN_FLAIR.fullmatch(flair) if isinstance(flair, str) else None
+    return match.group(1) if match else None
+
+
 def load_posts(folder: Path) -> pd.DataFrame:
     """Read every weekly file, keeping one copy of each post."""
     records: list[dict] = []
@@ -250,7 +292,7 @@ def build_table(posts: pd.DataFrame, symbols: set[str]) -> pd.DataFrame:
         "id": posts["id"],
         "created_utc": posts["created_utc"].astype("int64"),
         "trade_date": assign_trade_dates(posts["created_utc"].to_numpy(dtype=np.int64), sessions, closes),
-        "flair": posts["link_flair_text"],
+        "flair": posts["link_flair_text"].map(flair_outcome),
         "title": posts["title"],
         "selftext": posts["selftext"],
         "image_urls": posts["image_urls"],
@@ -286,6 +328,9 @@ def run(args: argparse.Namespace) -> int:
     log(f"{len(posts):,} posts, {len(symbols):,} accepted symbols.")
 
     table = build_table(posts, symbols)
+    free_form = table["flair"].isna()
+    table = table[~free_form].reset_index(drop=True)
+    log(f"Dropped {free_form.sum():,} posts with a free-form flair.")
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     table.to_parquet(out, index=False)
@@ -295,7 +340,9 @@ def run(args: argparse.Namespace) -> int:
     counts = count_tickers(table, etfs, args.universe_end, args.top)
     counts.to_csv(results / "ticker_counts.csv", index=False)
 
-    audit = table.sample(min(args.audit_size, len(table)), random_state=args.seed).copy()
+    # Read by hand, so drawn from before the test year like everything else that is looked at.
+    before_test = table[table["trade_date"] < pd.Timestamp(args.universe_end)]
+    audit = before_test.sample(min(args.audit_size, len(before_test)), random_state=args.seed).copy()
     audit["tickers"] = audit["tickers"].str.join(" ")
     audit["selftext"] = audit["selftext"].str.slice(0, 200)
     audit["correct"] = ""

@@ -1,0 +1,26 @@
+\begin{table*}[t]
+\centering
+\caption{Leading or echo, before the test year. Holm-adjusted circular-shift $p$-values for the forward test (index lags predict returns) and the reverse test (return lags predict the index), the sum of the reverse coefficients, and the verdict. Market: 1,387 days of SPY returns. Panel: eight stocks, at least 11,004 stock-days of market-adjusted returns. The two parts of fear are a separate family.}
+\label{tab:leadlag}
+\small
+\begin{tabular}{lrrrlrrrl}
+\toprule
+ & \multicolumn{4}{c}{Market (SPY)} & \multicolumn{4}{c}{Eight-stock panel} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}
+Index column & Fwd.\ $p$ & Rev.\ $p$ & Rev.\ coef. & Verdict & Fwd.\ $p$ & Rev.\ $p$ & Rev.\ coef. & Verdict \\
+\midrule
+Greed & 1.00 & 0.016 & $+$27.9 & echo & 1.00 & 0.016 & $+$7.5 & echo \\
+Fear & 1.00 & 0.016 & $-$33.5 & echo & 1.00 & 0.016 & $-$6.1 & echo \\
+Greed $-$ fear & 1.00 & 0.016 & $+$33.6 & echo & 1.00 & 0.016 & $+$7.4 & echo \\
+Gain share & 0.399 & 1.00 & $+$0.5 & none & 0.862 & 0.016 & $+$6.3 & echo \\
+Posts (log) & 1.00 & 0.048 & $-$27.9 & echo & 1.00 & 0.016 & $+$4.8 & echo \\
+Coverage & 1.00 & 1.00 & $-$1.2 & none & 0.461 & 0.094 & $-$1.4 & none \\
+VADER & 1.00 & 1.00 & $+$0.3 & none & 1.00 & 0.016 & $+$3.1 & echo \\
+FinBERT & 1.00 & 0.030 & $+$6.4 & echo & 0.224 & 0.016 & $+$3.9 & echo \\
+\midrule
+\multicolumn{9}{l}{\emph{Parts of fear}} \\
+Bullish losses & 0.427 & 0.004 & $-$14.8 & echo & 0.603 & 0.004 & $-$3.8 & echo \\
+Bearish gains & 0.427 & 0.004 & $-$26.6 & echo & 0.848 & 0.004 & $-$4.3 & echo \\
+\bottomrule
+\end{tabular}
+\end{table*}

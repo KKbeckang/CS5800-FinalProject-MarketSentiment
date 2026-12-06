@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Gold Labeler</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f6f6f4; --panel: #ffffff; --text: #1d1d1b; --muted: #6b6b66; --line: #dcdcd6;
+    --accent: #2f5fb3; --gain: #1f7a4d; --loss: #b3392f; --on: #2f5fb3; --on-text: #ffffff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161615; --panel: #20201e; --text: #ececE8; --muted: #a0a09a; --line: #383834;
+      --accent: #86a9e6; --gain: #5cc48f; --loss: #ec8a80; --on: #86a9e6; --on-text: #101010;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, "Segoe UI", "Microsoft YaHei", sans-serif; }
+  header { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center;
+           padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  header strong { font-variant-numeric: tabular-nums; }
+  header .spacer { flex: 1; }
+  main { max-width: 1100px; margin: 0 auto; padding: 16px; display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  @media (max-width: 800px) { main { grid-template-columns: minmax(0, 1fr); } }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px; min-width: 0; }
+  h1 { font-size: 18px; line-height: 1.35; margin: 6px 0 10px; overflow-wrap: anywhere; }
+  .meta { color: var(--muted); font-size: 13px; }
+  .flair-Gain { color: var(--gain); font-weight: 600; }
+  .flair-Loss { color: var(--loss); font-weight: 600; }
+  #body { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 240px; overflow: auto; font-size: 14px; }
+  #images img { display: block; max-width: 100%; max-height: 620px; margin-bottom: 10px; border: 1px solid var(--line); border-radius: 4px; }
+  .gone { color: var(--muted); padding: 10px; border: 1px dashed var(--line); border-radius: 4px; margin-bottom: 10px; font-size: 13px; }
+  .labels { display: grid; gap: 8px; margin: 14px 0; }
+  button { font: inherit; color: inherit; background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; cursor: pointer; text-align: left; }
+  button:hover { border-color: var(--accent); }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  button.on { background: var(--on); border-color: var(--on); color: var(--on-text); }
+  button .key { display: inline-block; min-width: 1.4em; font-weight: 600; }
+  button small { display: block; opacity: .75; font-size: 12px; }
+  label.field { display: block; margin-top: 10px; font-size: 13px; color: var(--muted); }
+  input[type=text] { width: 100%; margin-top: 4px; font: inherit; color: inherit; background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; }
+  .nav { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .warn { color: var(--loss); font-size: 13px; }
+  #filebox { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <strong id="progress"></strong>
+  <span class="meta" id="saved"></span>
+  <span class="spacer"></span>
+  <button id="import">导入 CSV</button>
+  <button id="export">导出 CSV</button>
+  <input type="file" id="filebox" accept=".csv,text/csv">
+</header>
+<main>
+  <section>
+    <div class="meta"><span id="flair"></span> · <span id="date"></span> · <span id="post-id"></span></div>
+    <h1 id="title"></h1>
+    <div id="body"></div>
+    <div class="labels" id="labels"></div>
+    <label class="field">股票代码（持仓标的，用空格分开；看不出就留空）
+      <input type="text" id="tickers" autocomplete="off" spellcheck="false">
+    </label>
+    <label class="field">备注（可选）
+      <input type="text" id="note" autocomplete="off">
+    </label>
+    <div class="nav">
+      <button id="prev">← 上一条</button>
+      <button id="next">下一条 →</button>
+      <button id="first-open">跳到第一条未标注</button>
+    </div>
+  </section>
+  <section id="images"></section>
+</main>
+<script id="sample" type="application/json">__SAMPLE_JSON__</script>
+<script>
+const SAMPLE = JSON.parse(document.getElementById("sample").textContent);
+const ROWS = SAMPLE.rows;
+const STORE = "gold-labels-" + SAMPLE.key;
+const LABELS = [
+  ["bull", "押涨 Bullish", "看涨期权、持有正股、反向产品的看跌期权"],
+  ["bear", "押跌 Bearish", "看跌期权、做空、反向 ETF、VIX 看涨期权"],
+  ["mixed", "两边都有 Mixed", "同一张图里押涨和押跌都有，分不出主次"],
+  ["unclear", "看不出 Unclear", "是晒单，但方向看不出来，或图片已失效"],
+  ["none", "不是持仓 Not a position", "玩梗、新闻、提问，没有真实持仓"],
+];
+
+let labels = {};
+let at = 0;
+let canSave = true;
+
+function load() {
+  try {
+    labels = JSON.parse(localStorage.getItem(STORE) || "{}");
+  } catch (err) {
+    canSave = false;
+  }
+}
+
+function save() {
+  try {
+    localStorage.setItem(STORE, JSON.stringify(labels));
+    canSave = true;
+  } catch (err) {
+    canSave = false;
+  }
+}
+
+function firstOpen() {
+  const found = ROWS.findIndex(row => !(labels[row.id] && labels[row.id].label));
+  return found === -1 ? ROWS.length - 1 : found;
+}
+
+function entry(id) {
+  return labels[id] || { label: "", tickers: "", note: "" };
+}
+
+function showImages(row) {
+  const box = document.getElementById("images");
+  box.replaceChildren();
+  if (!row.images.length) {
+    const none = document.createElement("div");
+    none.className = "gone";
+    none.textContent = "这条帖子没有图片。";
+    box.append(none);
+  }
+  row.images.forEach(url => {
+    const link = document.createElement("a");
+    link.href = url;
+    link.target = "_blank";
+    link.rel = "noreferrer";
+    const img = document.createElement("img");
+    img.src = url;
+    img.alt = "post screenshot";
+    img.referrerPolicy = "no-referrer";
+    img.onerror = () => {
+      const gone = document.createElement("div");
+      gone.className = "gone";
+      gone.textContent = "图片已失效。";
+      link.replaceWith(gone);
+    };
+    link.append(img);
+    box.append(link);
+  });
+}
+
+function render() {
+  const row = ROWS[at];
+  const current = entry(row.id);
+  const flair = document.getElementById("flair");
+  flair.textContent = row.flair;
+  flair.className = "flair-" + row.flair;
+  document.getElementById("date").textContent = row.date;
+  document.getElementById("post-id").textContent = row.id;
+  document.getElementById("title").textContent = row.title;
+  document.getElementById("body").textContent = row.body;
+  document.getElementById("tickers").value = current.tickers;
+  document.getElementById("note").value = current.note;
+  document.querySelectorAll("#labels button").forEach(button => {
+    button.classList.toggle("on", button.dataset.label === current.label);
+  });
+  showImages(row);
+  const done = ROWS.filter(r => labels[r.id] && labels[r.id].label).length;
+  document.getElementById("progress").textContent = `第 ${at + 1} / ${ROWS.length} 条，已标 ${done} 条`;
+  const saved = document.getElementById("saved");
+  saved.textContent = canSave ? "自动保存在这个浏览器里；记得不时导出 CSV" : "这个浏览器无法自动保存，请经常导出 CSV";
+  saved.className = canSave ? "meta" : "warn";
+}
+
+function update(field, value) {
+  const id = ROWS[at].id;
+  labels[id] = { ...entry(id), [field]: value };
+  save();
+}
+
+function move(step) {
+  at = Math.min(ROWS.length - 1, Math.max(0, at + step));
+  render();
+  window.scrollTo(0, 0);
+}
+
+function choose(label) {
+  update("label", label);
+  if (at < ROWS.length - 1) {
+    move(1);
+  } else {
+    render();
+  }
+}
+
+function csvCell(value) {
+  return `"${String(value ?? "").replaceAll('"', '""')}"`;
+}
+
+function exportCsv() {
+  const lines = ["id,label,tickers,note"];
+  ROWS.forEach(row => {
+    const e = entry(row.id);
+    if (e.label) {
+      lines.push([row.id, e.label, e.tickers, e.note].map(csvCell).join(","));
+    }
+  });
+  const url = URL.createObjectURL(new Blob(["﻿" + lines.join("\n")], { type: "text/csv;charset=utf-8" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = SAMPLE.file || "gold_labels.csv";
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+function parseCsv(text) {
+  const rows = [];
+  let row = [], cell = "", quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+      else if (c === '"') { quoted = false; }
+      else { cell += c; }
+    } else if (c === '"') { quoted = true; }
+    else if (c === ",") { row.push(cell); cell = ""; }
+    else if (c === "\n") { row.push(cell.replace(/\r$/, "")); rows.push(row); row = []; cell = ""; }
+    else { cell += c; }
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows;
+}
+
+function importCsv(text) {
+  const rows = parseCsv(text.replace(/^﻿/, ""));
+  const known = new Set(ROWS.map(row => row.id));
+  rows.slice(1).forEach(([id, label, tickers, note]) => {
+    if (known.has(id)) {
+      labels[id] = { label: label || "", tickers: tickers || "", note: note || "" };
+    }
+  });
+  save();
+  at = firstOpen();
+  render();
+}
+
+LABELS.forEach(([value, name, hint], i) => {
+  const button = document.createElement("button");
+  button.dataset.label = value;
+  const key = document.createElement("span");
+  key.className = "key";
+  key.textContent = i + 1;
+  const small = document.createElement("small");
+  small.textContent = hint;
+  button.append(key, " " + name, small);
+  button.addEventListener("click", () => choose(value));
+  document.getElementById("labels").append(button);
+});
+
+document.getElementById("prev").addEventListener("click", () => move(-1));
+document.getElementById("next").addEventListener("click", () => move(1));
+document.getElementById("first-open").addEventListener("click", () => { at = firstOpen(); render(); });
+document.getElementById("tickers").addEventListener("input", e => update("tickers", e.target.value.toUpperCase()));
+document.getElementById("note").addEventListener("input", e => update("note", e.target.value));
+document.getElementById("export").addEventListener("click", exportCsv);
+document.getElementById("import").addEventListener("click", () => document.getElementById("filebox").click());
+document.getElementById("filebox").addEventListener("change", async e => {
+  if (e.target.files[0]) {
+    importCsv(await e.target.files[0].text());
+  }
+  e.target.value = "";
+});
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT") {
+    if (e.key === "Escape" || e.key === "Enter") { e.target.blur(); }
+    return;
+  }
+  if (e.ctrlKey || e.metaKey || e.altKey) { return; }
+  const index = Number(e.key) - 1;
+  if (index >= 0 && index < LABELS.length) { choose(LABELS[index][0]); }
+  else if (e.key === "ArrowLeft") { move(-1); }
+  else if (e.key === "ArrowRight") { move(1); }
+  else if (e.key === "t" && SAMPLE.tickers !== false) { e.preventDefault(); document.getElementById("tickers").focus(); }
+});
+
+// The short check of the rules' direction does not ask for tickers.
+if (SAMPLE.tickers === false) { document.getElementById("tickers").closest("label").style.display = "none"; }
+load();
+at = firstOpen();
+render();
+</script>
+</body>
+</html>
