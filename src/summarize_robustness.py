@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Put the pre-test robustness checks next to the main run, for the market.
+"""Put the pre-test robustness checks next to the main run, for the market or the 8-stock panel.
 
 Reads what lead_lag.py and train_models.py wrote for the main run and for each check,
 and keeps the two results the conclusions rest on: the lead-or-echo verdicts, and the
@@ -12,15 +12,21 @@ Checks (all on days before the test year):
     screenshot_only   direction from screenshots only (added after the hand check, exploratory)
     vol_threshold     events are moves above 1.25 x past 20-day volatility x sqrt(20); models only,
                       since the lead-or-echo verdicts are about returns and do not use a threshold
+    drop_stale        posts whose screenshot is 7+ days old count as unknown (market; added Dec 5, exploratory)
+    fresh_only        direction kept only for posts whose screenshot is at most 1 day old (market; exploratory)
+
+With --scope PANEL the same table is made for the 8-stock panel, from results/robustness/panel/.
 
 Example
 -------
     python src/summarize_robustness.py
+    python src/summarize_robustness.py --scope PANEL
 
 Output
 ------
     results/robustness/summary_lead_lag.csv   verdicts for each check and column
     results/robustness/summary_models.csv     the main contrast for each check, target and model
+    results/robustness/panel/summary_*.csv    the same for the panel
 """
 from __future__ import annotations
 
@@ -30,20 +36,27 @@ from pathlib import Path
 
 import pandas as pd
 
-CHECKS = ["main", "no_gme", "text_only", "screenshot_only", "vol_threshold"]
+CHECKS = ["main", "no_gme", "text_only", "screenshot_only", "vol_threshold", "drop_stale", "fresh_only"]
+PANEL = "PANEL"
 MAIN_CONTRAST = ("tone_gain_direction", "tone_gain")
 
 
-def folders(results: Path, check: str) -> tuple[Path, Path]:
+def robustness_root(results: Path, scope: str) -> Path:
+    return results / "robustness" / "panel" if scope == PANEL else results / "robustness"
+
+
+def folders(results: Path, check: str, scope: str = "MARKET") -> tuple[Path, Path]:
     if check == "main":
         return results / "lead_lag", results / "models"
-    return results / "robustness" / check / "lead_lag", results / "robustness" / check / "models"
+    root = robustness_root(results, scope)
+    return root / check / "lead_lag", root / check / "models"
 
 
 def lead_lag_rows(results: Path, scope: str) -> pd.DataFrame:
     rows = []
     for check in CHECKS:
-        path = folders(results, check)[0] / f"{scope}_verdicts.csv"
+        name = "panel_tests.csv" if scope == PANEL else f"{scope}_verdicts.csv"
+        path = folders(results, check, scope)[0] / name
         if path.exists():
             table = pd.read_csv(path)
             rows.append(table[["column", "forward_p", "forward_p_holm", "reverse_p", "reverse_p_holm", "verdict", "n"]]
@@ -55,7 +68,7 @@ def lead_lag_rows(results: Path, scope: str) -> pd.DataFrame:
 def model_rows(results: Path, scope: str) -> pd.DataFrame:
     rows = []
     for check in CHECKS:
-        folder = folders(results, check)[1]
+        folder = folders(results, check, scope)[1]
         for kind in ("drawdown", "rebound"):
             contrasts, scores = folder / f"{scope}_{kind}_contrasts.csv", folder / f"{scope}_{kind}_scores.csv"
             if not contrasts.exists():
@@ -74,7 +87,7 @@ def model_rows(results: Path, scope: str) -> pd.DataFrame:
 
 def run(args: argparse.Namespace) -> int:
     results = Path(args.results)
-    out = results / "robustness"
+    out = robustness_root(results, args.scope)
     out.mkdir(parents=True, exist_ok=True)
     verdicts, models = lead_lag_rows(results, args.scope), model_rows(results, args.scope)
     verdicts.to_csv(out / "summary_lead_lag.csv", index=False)
@@ -92,7 +105,7 @@ def run(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="Compare the robustness checks with the main run.")
     p.add_argument("--results", default="results")
-    p.add_argument("--scope", default="MARKET")
+    p.add_argument("--scope", default="MARKET", help="MARKET, or PANEL for the 8-stock panel")
     return p
 
 

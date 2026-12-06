@@ -172,3 +172,15 @@ def test_one_source_alone_can_supply_the_direction_and_a_mixed_screen_is_unknown
     screenshot = bi.use_direction_from(posts, "screenshot_direction")
     assert list(screenshot["direction"]) == ["bull", "unknown", "unknown"]
     assert list(posts["direction"]) == ["bull", "bear", "unknown"]  # the input is left as it was
+
+
+def test_screenshot_age_rules_only_blank_the_direction():
+    posts = pd.DataFrame({"direction": ["bull", "bear", "bull", "bear", "bull"],
+                          "post_delay_days": pd.array([0, 1, 6, 7, None], dtype="Int64"),
+                          "flair": ["Gain"] * 5})
+    stale = bi.keep_direction_by_age(posts, "drop_stale")
+    assert list(stale["direction"]) == ["bull", "bear", "bull", "unknown", "bull"]  # no date: not stale
+    fresh = bi.keep_direction_by_age(posts, "fresh_only")
+    assert list(fresh["direction"]) == ["bull", "bear", "unknown", "unknown", "unknown"]  # no date: not fresh
+    assert list(fresh["flair"]) == list(posts["flair"]) and len(fresh) == len(posts)
+    assert bi.keep_direction_by_age(posts, None) is posts

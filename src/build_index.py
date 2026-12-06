@@ -23,10 +23,17 @@ builds it from one source alone; a screenshot holding both directions counts as 
 as it does in the combined label. Tickers stay as in the main run, so only the
 direction labels change.
 
+--screenshot-age asks whether posts that show off an old move drive the result. Many
+screenshots show a date (post_delay_days: days from the latest past date on the
+screenshot to the post). drop_stale treats posts whose screenshot is 7 or more days old
+as unknown; fresh_only keeps a direction only for posts whose screenshot is at most 1
+day old. Post counts and the gain share do not change, only the direction labels.
+
 Example
 -------
     python src/build_index.py --scopes MARKET TSLA --sentiment data/interim/post_sentiment.parquet
     python src/build_index.py --direction-column screenshot_direction --out data/processed/index_daily_screenshot_only.parquet
+    python src/build_index.py --screenshot-age fresh_only --out data/processed/index_daily_fresh_only.parquet
 
 Output
 ------
@@ -46,6 +53,8 @@ from extract_tickers import nyse_sessions
 MARKET_SCOPE = "MARKET"
 Z_WINDOW = 60
 DIRECTION_COLUMNS = ("direction", "text_direction", "screenshot_direction")
+SCREENSHOT_AGES = ("drop_stale", "fresh_only")
+STALE_DAYS, FRESH_DAYS = 7, 1
 CLASSES = ["bull_gain", "bull_loss", "bear_gain", "bear_loss"]
 Z_COLUMNS = ["greed", "fear", "greed_minus_fear", "gain_share", "log_posts", "coverage", "bull_loss_share", "bear_gain_share"]
 
@@ -66,6 +75,20 @@ def use_direction_from(posts: pd.DataFrame, column: str) -> pd.DataFrame:
     if column == "direction":
         return posts
     return posts.assign(direction=posts[column].replace({"mixed": "unknown"}))
+
+
+def keep_direction_by_age(posts: pd.DataFrame, rule: str | None) -> pd.DataFrame:
+    """Treat posts as unknown by how old their screenshot is; posts without a dated screenshot count as not stale."""
+    if rule is None:
+        return posts
+    age = posts["post_delay_days"]
+    if rule == "drop_stale":
+        keep = ~age.ge(STALE_DAYS).fillna(False).astype(bool)
+    elif rule == "fresh_only":
+        keep = age.le(FRESH_DAYS).fillna(False).astype(bool)
+    else:
+        raise ValueError(f"unknown screenshot-age rule {rule!r}")
+    return posts.assign(direction=posts["direction"].where(keep, "unknown"))
 
 
 def select_scope(posts: pd.DataFrame, scope: str) -> pd.DataFrame:
@@ -128,6 +151,7 @@ def build_scope(posts: pd.DataFrame, scope: str, sessions: pd.DatetimeIndex, sen
 
 def run(args: argparse.Namespace) -> int:
     posts = use_direction_from(pd.read_parquet(args.posts), args.direction_column)
+    posts = keep_direction_by_age(posts, getattr(args, "screenshot_age", None))
     posts = posts[(posts["trade_date"] >= pd.Timestamp(args.start)) & (posts["trade_date"] < pd.Timestamp(args.end))]
     if posts.empty:
         raise SystemExit(f"No posts between {args.start} and {args.end}.")
@@ -156,6 +180,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--end", default="2027-01-01", help="last trade date, exclusive")
     p.add_argument("--direction-column", default="direction", choices=DIRECTION_COLUMNS,
                    help="combined label (default), or one source alone for robustness checks")
+    p.add_argument("--screenshot-age", choices=SCREENSHOT_AGES,
+                   help="robustness: drop_stale (screenshot 7+ days old counts as unknown) or fresh_only (at most 1 day old)")
     p.add_argument("--out", default="data/processed/index_daily.parquet")
     return p
 

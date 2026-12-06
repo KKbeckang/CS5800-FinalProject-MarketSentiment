@@ -41,10 +41,11 @@
 - 测试年已跑，只跑了一次（12 月 2 日）：大盘主检验的 8 个区间全部覆盖 0，和探索结果一致。250 天在领先/回声检验里最多只能得到 Holm 后 0.061，所以 greed 和 fear 判为 none，方向仍和回声一致。详见第 3 节。
 - 图和展示稿已做（12 月 5 日）：
     - `src/make_figures.py` 从已保存的结果画 5 张图到 `results/figures/`：2025 年 4 月的押涨/押跌 Gain 帖、指数和前后 SPY 收益的相关、主检验的 AUC 差（探索和测试年）、只用价格的模型逐年 AUC、消融实验（价格加全部 Reddit vs 只用价格，6 个模型）。逐年那张会在测试年之前的数据上重跑一次走步模型，测试年只读已保存的分数，不重跑。
-    - 展示稿 18 页，页面英文、讲稿中文：https://claude.ai/artifact/B5pLX5qb1SmUFHBtzL9Av5 。12 月 5 日按评审意见加了 4 页：防泄露的时间线、稳健性检验、消融实验、为什么没有预测力（误差分析，只是和数据一致的解释，不是正式检验）；最后一页加了反馈循环这个未来方向。50 条核对的结果在"label-quality"那页。
+    - 展示要在 5 分钟左右讲完（12 月 5 日作者确认）。展示稿共 22 页，页面英文、讲稿中文：https://claude.ai/artifact/B5pLX5qb1SmUFHBtzL9Av5 。前 7 页是正式讲解（封面、Gain 不等于贪婪、四类、两个检验、回声、没有增量、结论），讲稿标了每页的秒数，合计约 4 分 40 秒；之后是一页"Backup"分隔页和 14 页备用页，回答问题时用（12 月 5 日晚上又加了"更深入的检验"和校准图两页）。要交的 PowerPoint 版在 `reports/presentation.pptx`：同样 22 页、同样的图，中文讲稿放在每页的备注里，前 7 页一节（Talk），备用页另一节（Backup）；它是 12 月 5 日晚上按展示稿内容用 pptxgenjs 重新排的，以后改了展示稿要同步改它。12 月 5 日按评审意见加了 4 页：防泄露的时间线、稳健性检验、消融实验、为什么没有预测力（误差分析，只是和数据一致的解释，不是正式检验）；备用页最后一页“next-steps”加了反馈循环这个未来方向。50 条核对的结果在"label-quality"那页。
 - 50 条核对已打分（12 月 5 日，`src/score_label_check.py`，结果在 `results/direction/`）：加权精确率 90.8%（95% 区间 79.6%–95.9%），高于事先定的 80% 线，按事先的读法标签够用。严格版（"看不出"算错）69.7%（56.4%–79.1%）。押涨 21/21 全对，押跌 9/13。详见第 2 节"核对结果"。
 - 稳健性检验已跑（12 月 5 日，只用测试年之前的数据，大盘）：去掉 2021 年 1–2 月 GameStop、只用文字标签、只用截图标签（探索性）、按波动率调整的阈值。greed 和 fear 在每一组都还是回声；主检验 32 个区间里 30 个覆盖 0，一个偏正一个偏负。零结果不变。详见第 3 节"稳健性检验"。
 - 消融实验（12 月 5 日，看过结果后才加，算探索性，只用测试年之前的数据）：只用价格、只用 Reddit、价格加全部 Reddit、价格加 Reddit 但每次去掉一组，6 个模型（原来 4 个加随机森林和梯度提升树）。详见第 3 节"消融实验"。
+- 更深入的检验（12 月 5 日晚上，作者要求，全部探索性，只用测试年之前的数据）：8 只股票面板上的四组稳健性检验、去掉旧截图、只用新截图、用文本模型扩大方向标签、反馈循环初探，加上校准图。零结果都没有变。详见第 3 节"更深入的检验"。
 - 未开始：校准图、回测、报告正文。
 
 ## 2. 研究设计（已定）
@@ -236,6 +237,18 @@
 - **只用 Reddit vs 只用价格**：12 个区间里 11 个明显更差（只有 SVM 大跌覆盖 0）。只用 Reddit 的 AUC：大跌 0.36–0.51，大反弹 0.47–0.53，基本是随机或更差。
 - **每次去掉一组**（语气、关注度、Gain 占比、方向，4 组 × 6 个模型 × 2 个目标 = 48 个区间）：45 个覆盖 0。不覆盖的 3 个：SVM 大跌去掉关注度后反而更好（−0.025）、MLP 大反弹去掉语气后变差（+0.050）、L1 大反弹去掉 Gain 占比（−0.001，几乎为 0）。方向不对称，数量和纯随机预期的 2–3 个差不多，看不出哪一组特征有稳定的贡献。
 - 读法：这一组没有事先定好，只用来回应评审意见，不改变主结论。只报告 ROC-AUC 和 PR-AUC（不依赖阈值），没有报告 F1；连续收益的预测力由领先/回声检验的正向部分回答。
+
+**更深入的检验（测试年之前，12 月 5 日晚上，探索性）**
+
+作者在 12 月 5 日晚上要求往下深挖四个方向，都是看过主结果之后才加的，全部标成探索性，只用测试年之前的数据。命令见第 5 节第 10 步。
+
+- **8 只股票面板的四组稳健性检验**（`results/robustness/panel/`）：greed、fear、greed − fear、Gain 占比每组都是回声（反向 Holm 0.016，正向 Holm ≥ 0.86）；主检验 32 个区间全部覆盖 0，主结果本身 8/8 也覆盖 0。重建的面板指数和保存的一模一样。
+- **截图新旧**（`build_index.py --screenshot-age`，大盘）：
+    - 去掉旧截图（截图日期比发帖早 7 天以上的帖子方向改成未知，大盘只涉及 127 条有方向的帖子）：和主结果几乎一样，回声，模型 8/8 覆盖 0。
+    - 只用新截图（截图日期在 1 天以内，其余方向改成未知，大盘方向覆盖率从 58.9% 降到 10.8%）：仍是回声，模型 8/8 覆盖 0。但正向检验校正前的 p 值变小：fear 0.010（Holm 0.080）、greed − fear 0.016（Holm 0.112）、greed 0.080。系数方向是动量（恐惧高第二天略跌、贪婪高第二天略涨，每个标准差约 0.08% 的日收益），不是逆向反转，5 天以上就没有了。只算一个以后可以追的线索，不是结论。
+- **文本模型扩大方向标签**（`src/extend_direction.py`）：用截图判出的方向当标签，只看文字规则判断不了的标题和正文（21,624 条），TF-IDF 加类别平衡的逻辑回归，5 折交叉验证。押跌对押涨的 AUC 0.68；押跌精确率在 0.6/0.7/0.8/0.9 四个阈值下是 33%/39%/49%/65%，都没到事先定的 80%，所以按事先的规则一条帖子都不加。结论：16.4% 的覆盖率是数据本身的限制（没有关键词的文字几乎看不出押跌），不是缺一个模型。结果在 `results/direction/text_model_cv.csv`。
+- **反馈循环初探**（`src/feedback_loop.py`，`results/feedback/`）：8 只股票，今天的 greed、fear、Gain 占比、发帖量能不能预测第二天的异常成交量、第二天帖子押涨的比例、第二天相对 SPY 的收益。控制结果自己最近 5 天、过去 1/5/20/60 天收益、波动率、当天绝对收益，方向列另外控制发帖量。12 个检验 Holm 校正后都不显著（最小的是发帖量对成交量，校正前 p = 0.09，系数还是负的）；只看 GME 和 AMC 也一样。押涨比例那一项要求连续 5 天都有方向，只有 827 个股票日，比较单薄。日线可能太粗，日内数据也许能看到。
+- **校准图**（`results/figures/calibration.png`，L2 逻辑回归，测试年之前的走步验证）：大跌模型是反着的，预测越高实际越少（和 AUC 0.43 一致）；大反弹排序对，但过于自信，预测 0.95 的日子只有 63% 真的反弹。加了方向之后两条曲线几乎没变。所以这些概率不能直接拿来做决策。
 
 数据拿得到，量也够；关键发现是"Gain 不等于贪婪"，这是整个设计的出发点。
 
@@ -476,6 +489,38 @@ $env:PYTHONUTF8 = '1'
 - 模型：原来的 4 个，加随机森林和梯度提升树（scikit-learn 的 `HistGradientBoostingClassifier`，和 XGBoost 同一类）。验证方法和主检验相同（走步、空出 20 天、分块 bootstrap）。
 - 脚本拒绝 2025 年 11 月以后的日子，所以不会碰测试年。大约 6 分钟。
 
+**10. 更深入的检验（探索性，只用测试年之前的数据）**
+
+```powershell
+$env:PYTHONUTF8 = '1'
+# 8 只股票面板的四组稳健性检验（先建两张只用文字、只用截图的面板指数）
+.\.venv\Scripts\python.exe -W ignore src\build_index.py --scopes TSLA NVDA AAPL AMD GME AMZN PLTR AMC --sentiment data\interim\post_sentiment.parquet --direction-column text_direction --out data\processed\robustness\index_text_only_panel8.parquet
+.\.venv\Scripts\python.exe -W ignore src\build_index.py --scopes TSLA NVDA AAPL AMD GME AMZN PLTR AMC --sentiment data\interim\post_sentiment.parquet --direction-column screenshot_direction --out data\processed\robustness\index_screenshot_only_panel8.parquet
+.\.venv\Scripts\python.exe src\lead_lag.py --index data\processed\index_daily_panel8.parquet --panel --drawdown 0.15 --runup 0.15 --exclude 2021-01-01 2021-03-01 --out results\robustness\panel\no_gme\lead_lag
+.\.venv\Scripts\python.exe src\train_models.py --index data\processed\index_daily_panel8.parquet --pool --threshold 0.15 --exclude 2021-01-01 2021-03-01 --out results\robustness\panel\no_gme\models
+.\.venv\Scripts\python.exe src\lead_lag.py --index data\processed\robustness\index_text_only_panel8.parquet --panel --drawdown 0.15 --runup 0.15 --out results\robustness\panel\text_only\lead_lag
+.\.venv\Scripts\python.exe src\train_models.py --index data\processed\robustness\index_text_only_panel8.parquet --pool --threshold 0.15 --out results\robustness\panel\text_only\models
+.\.venv\Scripts\python.exe src\lead_lag.py --index data\processed\robustness\index_screenshot_only_panel8.parquet --panel --drawdown 0.15 --runup 0.15 --out results\robustness\panel\screenshot_only\lead_lag
+.\.venv\Scripts\python.exe src\train_models.py --index data\processed\robustness\index_screenshot_only_panel8.parquet --pool --threshold 0.15 --out results\robustness\panel\screenshot_only\models
+.\.venv\Scripts\python.exe src\train_models.py --index data\processed\index_daily_panel8.parquet --pool --threshold 0.15 --vol-threshold 1.25 --out results\robustness\panel\vol_threshold\models
+.\.venv\Scripts\python.exe src\summarize_robustness.py --scope PANEL
+# 截图新旧（大盘）
+.\.venv\Scripts\python.exe -W ignore src\build_index.py --scopes MARKET --sentiment data\interim\post_sentiment.parquet --screenshot-age drop_stale --out data\processed\robustness\index_drop_stale.parquet
+.\.venv\Scripts\python.exe -W ignore src\build_index.py --scopes MARKET --sentiment data\interim\post_sentiment.parquet --screenshot-age fresh_only --out data\processed\robustness\index_fresh_only.parquet
+.\.venv\Scripts\python.exe src\lead_lag.py --index data\processed\robustness\index_drop_stale.parquet --scope MARKET --price-ticker SPY --drawdown 0.05 --runup 0.05 --out results\robustness\drop_stale\lead_lag
+.\.venv\Scripts\python.exe src\train_models.py --index data\processed\robustness\index_drop_stale.parquet --scope MARKET --price-ticker SPY --threshold 0.05 --out results\robustness\drop_stale\models
+.\.venv\Scripts\python.exe src\lead_lag.py --index data\processed\robustness\index_fresh_only.parquet --scope MARKET --price-ticker SPY --drawdown 0.05 --runup 0.05 --out results\robustness\fresh_only\lead_lag
+.\.venv\Scripts\python.exe src\train_models.py --index data\processed\robustness\index_fresh_only.parquet --scope MARKET --price-ticker SPY --threshold 0.05 --out results\robustness\fresh_only\models
+.\.venv\Scripts\python.exe src\summarize_robustness.py
+# 文本模型、反馈循环
+.\.venv\Scripts\python.exe -W ignore src\extend_direction.py
+.\.venv\Scripts\python.exe -W ignore src\feedback_loop.py
+.\.venv\Scripts\python.exe -W ignore src\feedback_loop.py --stocks GME AMC --name gme_amc
+```
+
+- 面板的模型最慢（每组 15–20 分钟），可以几条同时跑。文本模型约 2 分钟，反馈循环每次约 5 分钟。
+- 文本模型的阈值规则事先定好（0.6/0.7/0.8/0.9 里两类精确率都到 80% 的最低一档），这次没有一档过线，所以不会写出新的帖子表。
+
 **常见问题**
 
 - 长时间停在 `rate limited` 或 `retrying`：服务器在限速，脚本会自己等。全量抓取里 `Timeout` 很常见，也不用管。
@@ -538,7 +583,7 @@ $env:PYTHONUTF8 = '1'
 6. **建模与评估**（`src/train_models.py`，已写好；个股面板用 `--pool`，按日期切分；校准表已有，校准图还没画）
     - 各特征组 × 模型，按时间滚动验证并空出 20 个交易日，最后一年做测试。测试年用 `--test-start 2025-11-01 --end 2026-11-01`，模型只训练一次（命令见第 5 节）。
     - 做完：`results/` 里有 ROC-AUC、PR-AUC 表格（带分块 bootstrap 置信区间）、校准图和稳健性检验。
-    - 稳健性检验（只用测试年之前的数据）：大盘的四组已跑完（12 月 5 日，结果见第 3 节，命令见第 5 节第 8 步）。还没做：同样四组在 8 只股票的面板上、去掉被删的帖子、区分期权和正股。
+    - 稳健性检验（只用测试年之前的数据）：大盘的四组和 8 只股票面板的四组都已跑完（12 月 5 日，结果见第 3 节，命令见第 5 节第 8、10 步），校准图也画了。还没做：去掉被删的帖子、区分期权和正股。
     - 消融实验已跑完（12 月 5 日，探索性，第 5 节第 9 步）。
 7. **加密货币扩展**（加分项，时间允许再做）
     - 抓 r/CryptoCurrency 和 r/SatoshiStreetBets。它们没有统一的 Gain/Loss flair，抓取脚本要加一个不按 flair 筛选的模式。

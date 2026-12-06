@@ -16,6 +16,7 @@ Output
     results/figures/main_contrast.png    what adding direction changes in ROC-AUC, pre-test and test year
     results/figures/auc_by_year.png      price-only drawdown model, ROC-AUC by year
     results/figures/ablation.png         what all Reddit features add to price, six models (pre-test ablation)
+    results/figures/calibration.png      predicted against observed rates, L2 logistic, pre-test
 """
 from __future__ import annotations
 
@@ -196,6 +197,29 @@ def ablation(folder: Path, out: Path) -> None:
     plt.close(fig)
 
 
+def calibration(models: Path, out: Path, model: str = "logit_l2", min_days: int = 20) -> None:
+    """Predicted probability against the observed rate, price only and the full main-test model."""
+    fig, axes = plt.subplots(1, 2, figsize=(14, 6.6), sharey=True)
+    groups = (("price", BLUE, "Price only"), ("tone_gain_direction", ORANGE, "Price + FinBERT + Gain share + direction"))
+    for ax, kind in zip(axes, ("drawdown", "rebound")):
+        table = pd.read_csv(models / f"MARKET_{kind}_calibration.csv")
+        ax.plot([0, 1], [0, 1], color=MUTED, linewidth=1.2, linestyle="--")
+        for group, color, name in groups:
+            part = table[(table["group"] == group) & (table["model"] == model) & (table["n"] >= min_days)].sort_values("bin")
+            ax.plot(part["predicted"], part["observed"], "-o", color=color, linewidth=2, markersize=9,
+                    markeredgecolor=SURFACE, markeredgewidth=1.5, label=name)
+        ax.set_xlim(0, 1)
+        ax.set_ylim(0, 1)
+        ax.set_aspect("equal")
+        ax.set_title(f"{kind.capitalize()} ≥ 5%", loc="left")
+        ax.set_xlabel("Predicted probability")
+        recessive_grid(ax, "both")
+    axes[0].set_ylabel("Observed rate")
+    axes[0].legend(loc="upper left", bbox_to_anchor=(0.0, -0.2), ncol=2, borderaxespad=0.0)
+    fig.savefig(out, dpi=200, bbox_inches="tight")
+    plt.close(fig)
+
+
 def run(args: argparse.Namespace) -> int:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -205,6 +229,7 @@ def run(args: argparse.Namespace) -> int:
     echo_profile(Path(args.lead_lag) / "MARKET_profile.csv", out / "echo_profile.png")
     main_contrast(Path(args.models), Path(args.models_test), out / "main_contrast.png")
     auc_by_year(Path(args.index), prices, Path(args.models_test) / "MARKET_drawdown_scores.csv", out / "auc_by_year.png")
+    calibration(Path(args.models), out / "calibration.png")
     if (Path(args.ablation) / "MARKET_drawdown_contrasts.csv").exists():
         ablation(Path(args.ablation), out / "ablation.png")
     print(f"Wrote {out}.")

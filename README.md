@@ -37,7 +37,7 @@ and aggregate them into a daily greed–fear index for each stock and for the ma
 | 4 | Label direction: keyword rules, screenshot OCR, and a hand check of the labels | `src/label_direction.py`, `src/ocr_posts.py`, `src/parse_screenshots.py`, `src/make_gold_sample.py`, `src/score_label_check.py` | rules and OCR run on all posts: direction known for 16.4% (60.1% of market posts); text and screenshot agree on 91.4% of posts where both decide; a 50-post blind hand check puts weighted precision at 90.8% (95% interval 79.6–95.9%; 69.7% if "unclear" counts as wrong), above the 80% line set in advance. The planned 300–500-post gold set and the classifier trained on it (`src/train_direction.py`) were cut for time |
 | 5 | Build the greed–fear index and the text sentiment baselines (VADER, FinBERT) | `src/build_index.py`, `src/text_sentiment.py` | done for the market and 48 stocks; FinBERT reads 84.7% of posts as neutral; only 8 stocks have posts on at least 40% of pre-test days |
 | 6 | Test whether the index leads prices or echoes them | `src/lead_lag.py` | run on all pre-test data (market and 8-stock panel): greed and fear follow past returns (echo) and do not predict future returns after controls. Test year run once: same directions, but 250 days cannot reach a Holm-adjusted p below 0.061 across 8 columns, so the formal verdict there is none |
-| 7 | Models and evaluation (walk-forward CV with an embargo, held-out final year) | `src/train_models.py` | run on all pre-test data: adding direction to price, FinBERT, and the naive gain share changes ROC-AUC by about 0 (linear models: at most +0.003 within the 95% interval). Test year run once: all eight market intervals include 0. Robustness (pre-test, market): dropping Jan–Feb 2021, text-only or screenshot-only labels, and volatility-scaled events leave greed and fear as echo, and 30 of 32 intervals include 0. An exploratory ablation over six models (adding random forest and gradient boosting) finds that all Reddit features together never raise ROC-AUC over price alone, and Reddit features alone do worse than price |
+| 7 | Models and evaluation (walk-forward CV with an embargo, held-out final year) | `src/train_models.py` | run on all pre-test data: adding direction to price, FinBERT, and the naive gain share changes ROC-AUC by about 0 (linear models: at most +0.003 within the 95% interval). Test year run once: all eight market intervals include 0. Robustness (pre-test, market): dropping Jan–Feb 2021, text-only or screenshot-only labels, and volatility-scaled events leave greed and fear as echo, and 30 of 32 intervals include 0. An exploratory ablation over six models (adding random forest and gradient boosting) finds that all Reddit features together never raise ROC-AUC over price alone, and Reddit features alone do worse than price. Deeper exploratory checks (pre-test): the same four robustness checks on the 8-stock panel (echo every time, 32 of 32 intervals include 0), dropping stale or keeping only fresh screenshots (echo, 8 of 8 include 0), a text model to extend the direction labels (bearish precision at most 65%, below the 80% line, so no posts added), and a first look at a feedback loop (today's index predicts neither next-day volume, bullish posts nor returns on 8 stocks: 0 of 12 tests) |
 | 8 | Extension: crypto subreddits (stretch goal) | – | planned |
 
 Before the full run, the whole pipeline was proved on one window (2024-10 to 2025-10, the market and 9 stocks, with and without OCR). That checks the pipeline and supports no conclusions. See [HANDOFF.md](HANDOFF.md).
@@ -65,6 +65,8 @@ CS5800-FinalProject-MarketSentiment/
 │   ├── train_models.py      step 7: walk-forward comparison of feature groups
 │   ├── summarize_robustness.py step 7: one table across the robustness checks
 │   ├── ablation.py          step 7: price vs Reddit features, six models (exploratory)
+│   ├── extend_direction.py  step 7: text model trained on screenshot labels (exploratory)
+│   ├── feedback_loop.py     step 7: does today's index predict next-day volume, posts, returns? (exploratory)
 │   └── make_figures.py      figures for the presentation and the report
 ├── tests/               automated tests (no network; mock API, fake prices, simulated series)
 ├── data/                local data, not committed (see data/README.md)
@@ -72,10 +74,11 @@ CS5800-FinalProject-MarketSentiment/
 ├── results/             figures and tables
 │   ├── pilot/             daily Gain/Loss counts around the April 2025 sell-off
 │   ├── direction/         precision of the direction labels on the 50-post hand check
-│   ├── robustness/        pre-test robustness checks and their summary tables
+│   ├── robustness/        pre-test robustness checks and their summary tables (panel/ for the 8 stocks)
+│   ├── feedback/          pre-test feedback-loop tests on the 8-stock panel (exploratory)
 │   ├── ablation/          pre-test ablation of the feature groups
 │   └── figures/           figures drawn by make_figures.py from the saved results
-├── reports/             final report (IEEE format)
+├── reports/             final report (IEEE format) and the presentation (presentation.pptx)
 └── docs/proposal/       project proposal (PDF and LaTeX)
 ```
 
