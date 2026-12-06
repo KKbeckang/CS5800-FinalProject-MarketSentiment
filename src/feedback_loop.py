@@ -13,8 +13,9 @@ happens on the next trading day:
 
 Controls are known at the close of day t: the outcome on t and the 4 days before,
 market-adjusted returns over 1, 5, 20 and 60 days, their 20-day volatility, and today's
-absolute return. Direction columns also control for post volume (log_posts_z), so they
-are tested beyond attention. Fits are pooled within stocks with standard errors
+absolute return (for next_return the 1- and 5-day returns are left out, because the
+outcome's own lags already hold them). Direction columns also control for post volume
+(log_posts_z), so they are tested beyond attention. Fits are pooled within stocks with standard errors
 clustered by date, and p-values come from moving every stock's index by the same
 circular shift, as in lead_lag.panel_tests. Holm's correction runs over the index
 columns of one outcome.
@@ -40,7 +41,7 @@ import pandas as pd
 from statsmodels.stats.multitest import multipletests
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from lead_lag import MIN_SHIFT, _within_wald, distinct_shifts, lags_of, price_controls  # noqa: E402
+from lead_lag import CONTROL_WINDOWS, MIN_SHIFT, _within_wald, distinct_shifts, lags_of, price_controls  # noqa: E402
 
 TEST_START = pd.Timestamp("2025-11-01")
 COLUMNS = ["greed_z", "fear_z", "gain_share_z", "log_posts_z"]
@@ -83,6 +84,10 @@ def stock_frames(table: pd.DataFrame, prices: pd.DataFrame, market: pd.Series, o
     else:
         raise ValueError(f"unknown outcome {outcome!r}")
     controls = price_controls(adjusted)
+    if outcome == "next_return":
+        # The outcome's own lags are past returns, so ret_1 and ret_5 are sums of them;
+        # keeping both would make the design rank-deficient. The lags already hold them.
+        controls = controls.drop(columns=[f"ret_{w}" for w in CONTROL_WINDOWS if w <= OWN_LAGS])
     controls["abs_ret"] = adjusted.abs()
     rows = pd.concat([series.shift(-1).rename("y"), lags_of(series, 0, OWN_LAGS - 1, "own"), controls], axis=1)
     return rows, index

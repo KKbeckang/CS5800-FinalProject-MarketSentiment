@@ -29,6 +29,24 @@ def test_bull_share_is_missing_on_days_without_a_known_direction():
     assert np.isnan(share.iloc[1])
 
 
+@pytest.mark.parametrize("outcome", fl.OUTCOMES)
+def test_controls_are_not_collinear(outcome):
+    # For next_return the own lags are past returns, so ret_1 and ret_5 would repeat them.
+    rng = np.random.default_rng(3)
+    dates = pd.bdate_range("2021-01-04", periods=200)
+    prices = pd.DataFrame({"adj_close": 100 * np.exp(np.cumsum(rng.normal(0, 0.02, 200))),
+                           "volume": rng.integers(500_000, 2_000_000, 200)}, index=dates)
+    market = pd.Series(rng.normal(0, 0.01, 200), index=dates)
+    known = rng.integers(1, 10, 200)
+    bull_gain = rng.integers(0, known + 1)
+    table = pd.DataFrame({"bull_gain": bull_gain, "bull_loss": rng.integers(0, known - bull_gain + 1), "known": known},
+                         index=dates)
+    rows, _ = fl.stock_frames(table, prices, market, outcome)
+    design = rows.drop(columns="y").dropna()
+    assert len(design) > 100
+    assert np.linalg.matrix_rank(design.to_numpy()) == design.shape[1]
+
+
 def _panel(link: float, seed: int, stocks: int = 4, days: int = 400):
     rng = np.random.default_rng(seed)
     dates = pd.bdate_range("2021-01-04", periods=days)
