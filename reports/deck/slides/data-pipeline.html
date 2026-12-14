@@ -1,0 +1,19 @@
+<section id="data-pipeline">
+<p class="eyebrow" style="margin-bottom:12px">Surprise 2 of 4</p>
+<h2>The bet is in the screenshot, not the title</h2>
+<div class="steps">
+<div class="step rise"><p class="num">01</p><p class="lead strong">Collect</p><p class="small">329,020 Gain or Loss posts, Jan 2020 – Oct 2026, from the Arctic Shift Reddit archive</p></div>
+<div class="step rise d1"><p class="num">02</p><p class="lead strong">Align</p><p class="small">Each post goes to the next NYSE close; nights and weekends roll forward</p></div>
+<div class="step rise d1" style="border-top-color:var(--accent)"><p class="num">03 · the key step</p><p class="lead strong">Read screenshots</p><p class="small">OCR reads the positions in 180,372 posts with images</p></div>
+<div class="step rise d2"><p class="num">04</p><p class="lead strong">Label direction</p><p class="small">Keyword rules: calls and shares are bullish; puts and shorts bearish</p></div>
+<div class="step rise d2"><p class="num">05</p><p class="lead strong">Build the index</p><p class="small">Daily class shares as 60-day z-scores, matched to Yahoo Finance prices</p></div>
+</div>
+<div class="stats rise d3" style="margin-top:56px">
+<div class="stat"><p class="stat-num">29 / 31</p><p class="small">screenshot labels right in my blind hand check; 15 of 18 title labels could not even be judged</p></div>
+<div class="stat"><p class="stat-num">0.68 vs 0.64</p><p class="small">AUC of a text model for bearish vs bullish, against one rule: ‘is it an index post?’ It learned tickers, not bets.</p></div>
+<div class="stat"><p class="stat-num">16.4%</p><p class="small">of posts get a direction; 60.1% of the 12,047 market posts</p></div>
+</div>
+<p class="small" style="margin-top:40px">Raw posts and prices stay on this machine. No usernames are stored; screenshots are read locally and never republished.</p>
+<div class="foot"><p>Be Fearful When Others Are Greedy? · CISC 5800</p><p>The data</p></div>
+<aside>【约 40 秒】第二个意外：方向不在标题里，在截图里。标题很少写 call 还是 put，券商截图上写着。所以我们抓了 32.9 万条帖子，每条对齐到下一个收盘，对 18 万条带图的帖子做 OCR，再用关键词规则判断方向。我盲核时，截图判的 31 条对了 29 条。我们也训练过文本模型直接从文字猜方向，AUC 0.68；可只用一条规则“是不是指数帖”就有 0.64。模型学到的是股票代码，不是押注方向。（被问到：在指数帖内部它只有 0.55；GME、AMC 这类 meme 股它就猜押涨。FinBERT、Qwen 向量也试过，最高 0.70。原始帖子只在本地，不存用户名，截图不重新发布。）</aside>
+</section>

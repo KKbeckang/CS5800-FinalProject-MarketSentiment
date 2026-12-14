@@ -1,0 +1,13 @@
+<section id="why-no-signal">
+<h2>Why the posts carry no forecast</h2>
+<div class="ladder">
+<div class="rung rise"><p class="lead strong">They celebrate moves already made</p><p class="small">Greed peaks the day after gains (+0.30), fear the day after losses (−0.39); 22% of dated screenshots show a date a week or more before the post.</p></div>
+<div class="rung rise d1"><p class="lead strong">Winners speak up, losers stay quiet</p><p class="small">Gain posts outnumber Loss posts two to one (66% vs 34%), so what gets posted is selected on outcomes.</p></div>
+<div class="rung rise d1"><p class="lead strong">The labels are thin</p><p class="small">Direction is known for 16.4% of posts, and text models up to FinBERT and Qwen cannot add more (AUC ≤ 0.70); hand-checked precision is 90.8%.</p></div>
+<div class="rung rise d2"><p class="lead strong">SPY prices news fast</p><p class="small">About 7 market posts a day are tiny next to the flows that move the index.</p></div>
+<div class="rung rise d2"><p class="lead strong">The relations shift over time</p><p class="small">The price-only model’s AUC runs from 0.32 to 0.79 across years.</p></div>
+</div>
+<p class="small rise d3" style="margin-top:24px">Each reason fits the data; none is a formal test.</p>
+<div class="foot"><p>Be Fearful When Others Are Greedy? · CISC 5800</p><p>Results</p></div>
+<aside>误差分析：为什么没有预测力。这些是和数据一致的解释，不是正式检验。第一，帖子在庆祝已经发生的行情：贪婪在大涨后一天最高（相关 +0.30），恐惧在大跌后一天最高（−0.39）；能读出日期的截图里，22% 的日期比发帖早一周以上（这个日期可能是开仓日，只作参考）。第二，幸存者偏差：Gain 帖是 Loss 帖的两倍（66% 对 34%），亏的人更少晒，所以发出来的帖子是按结果挑过的。第三，标签覆盖有限：只有 16.4% 的帖子能判断方向；用截图标签训练的文本模型（TF-IDF 加逻辑回归）在没有关键词的文字上分辨押涨押跌的 AUC 只有 0.68，押跌的精确率最高 65%，没到事先定的 80%，所以没有用它扩大标签；换成 FinBERT、Qwen 的向量或加字符 n-gram，最好也只有 0.70。人工核对的精确率 90.8%，严格版 69.7%。第四，SPY 是全世界流动性最好的资产之一，大盘帖平均每天只有 7 条左右，相对推动指数的资金量微不足道，信息会很快被价格吸收。第五，关系不稳定：只用价格的模型，AUC 按年从 0.32 到 0.79，说明特征和大跌的关系在变。</aside>
+</section>

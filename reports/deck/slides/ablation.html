@@ -1,0 +1,17 @@
+<section id="ablation">
+<h2>Six models agree: Reddit adds nothing to price</h2>
+<div class="fig-row">
+<img class="fig rise" src="/_blob/0503b6337fe12182e17031fecece0690" alt="Forest plot of the change in ROC-AUC from adding all Reddit features to price-only models, for six models and two targets, drawdown in blue and rebound in orange. Ten of the twelve 95% intervals cross zero; the two that do not are the logistic models on drawdowns, both below zero.">
+<div class="side">
+<div class="block rise d1">
+<p class="big">0 / 12</p>
+<p class="small">intervals where adding every Reddit feature lifts AUC above price alone</p>
+</div>
+<p class="lead rise d2">Random forest and gradient boosting agree with the linear models.</p>
+<p class="small rise d3">Reddit alone does worse than price in 11 of 12. Dropping one group at a time: 45 of 48 intervals include 0.</p>
+<p class="small rise d3">Exploratory: added after the main results, pre-test days only.</p>
+</div>
+</div>
+<div class="foot"><p>Be Fearful When Others Are Greedy? · CISC 5800</p><p>Results</p></div>
+<aside>消融实验，回应评审意见：只用价格的基线，和价格加全部 Reddit 特征（语气、发帖量、Gain 占比、分方向指数）比，在 6 个模型上看。除了原来的两种逻辑回归、SVM、MLP，加了随机森林和梯度提升树（scikit-learn 的 HistGradientBoosting，和 XGBoost 是同一类）。验证方法和主检验一样：走步、空出 20 天、分块 bootstrap，只用测试年之前的数据。图上 12 个区间，10 个跨过 0，剩下 2 个是逻辑回归预测大跌，都在 0 以下，也就是加了 Reddit 反而更差；没有一个在 0 以上。只用 Reddit 特征时，12 个里 11 个明显比只用价格差，大跌的 AUC 只有 0.36 到 0.51。每次去掉一组特征，48 个区间里 45 个跨过 0，看不出哪一组有稳定贡献。我们报的是 ROC-AUC 和 PR-AUC，不依赖分类阈值，所以没有报 F1；连续收益的预测力由前面领先/回声检验的正向部分回答，相当于 RMSE 那一类问题。这组是看过主结果之后加的，算探索性。</aside>
+</section>

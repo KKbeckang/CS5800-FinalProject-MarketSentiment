@@ -1,0 +1,10 @@
+<section id="how-we-test">
+<h2>Two tests, set before any results</h2>
+<div class="cards">
+<div class="card rise"><p class="num">01 · Test</p><h3>Lead or echo?</h3><p>Do past returns predict the index, or does it predict future returns after controls?</p><p class="small">p-values from circular shifts, Holm-corrected.</p></div>
+<div class="card rise d1"><p class="num">02 · Test</p><h3>Any added value?</h3><p>Walk-forward folds with a 20-day embargo: does direction raise ROC-AUC over price, FinBERT and Gain share?</p><p class="small">Test year, Nov 2025 – Oct 2026, run once.</p></div>
+</div>
+<div class="callout rise d2" style="margin-top:40px"><p class="lead"><span class="strong">Target:</span> will SPY fall (drawdown) or rise (rebound) by 5% or more within the next 20 trading days?</p></div>
+<div class="foot"><p>Be Fearful When Others Are Greedy? · CISC 5800</p><p>Design</p></div>
+<aside>两个检验，都在看结果之前定好。第一，领先还是回声：过去的收益能不能预测指数，指数能不能在控制过去收益之后预测未来收益；p 值用循环平移得到，再做 Holm 校正。第二，有没有增量：按时间走步验证，训练和验证之间空出 20 天，在价格、FinBERT 和 Gain 占比之上再加方向，看 ROC-AUC 有没有提高。最后一年锁着，只跑一次。目标是 SPY 未来 20 个交易日里会不会跌或涨 5% 以上。（被问到细节：备用页里有模型、防泄露时间线和领先/回声检验。）</aside>
+</section>

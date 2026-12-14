@@ -1,0 +1,11 @@
+<section id="questions">
+<h2>Three questions, fixed before the results</h2>
+<div class="cards">
+<div class="card rise"><p class="num">01</p><h3>Lead or echo?</h3><p>Do past returns predict the index, or does the index predict future returns, after controls?</p></div>
+<div class="card rise d1"><p class="num">02</p><h3>Any added value?</h3><p>Main test: add direction to price, FinBERT and the naive Gain share. Does ROC-AUC rise?</p></div>
+<div class="card rise d2"><p class="num">03</p><h3>If nothing predicts</h3><p>Echo, noise or too little data: the readings were written down before any full-sample result.</p></div>
+</div>
+<div class="callout rise d3" style="margin-top:48px"><p class="lead"><span class="strong">Targets:</span> will SPY fall (drawdown) or rise (rebound) by at least 5% within the next 20 trading days? 15% for single stocks.</p></div>
+<div class="foot"><p>Be Fearful When Others Are Greedy? · CISC 5800</p><p>Design</p></div>
+<aside>三个问题，都在看全样本结果之前写定。第一，领先还是回声：帖子常常是在庆祝已经发生的行情，所以要双向检验：过去的涨跌能不能预测指数（回声），指数能不能在控制过去收益后预测未来收益（领先）。第二，增量价值：主检验是嵌套的，在价格、FinBERT 和不分方向的 Gain 占比都已放进模型之后，再加分方向的指数，ROC-AUC 有没有提高。第三，如果什么都预测不了，事先写好了三种读法：回声、噪音、数据不够说不清，由领先/回声检验和标签核对来区分。预测目标：未来 20 个交易日内 SPY 最大跌幅或最大涨幅是否超过 5%，个股用 15%。</aside>
+</section>

@@ -1,0 +1,15 @@
+<section id="robustness">
+<h2>The null holds under four robustness checks</h2>
+<table class="results rise">
+<tr><th>Check (pre-test, market)</th><th>Greed and fear</th><th>Main test: intervals with 0</th></tr>
+<tr><td>Main run</td><td>echo, echo</td><td>7 of 8 (MLP rebound −0.037)</td></tr>
+<tr><td>Drop the GME squeeze, Jan–Feb 2021</td><td>echo, echo</td><td>8 of 8</td></tr>
+<tr><td>Text-only direction labels</td><td>echo, echo</td><td>8 of 8</td></tr>
+<tr><td>Screenshot-only direction labels *</td><td>echo, echo</td><td>7 of 8 (SVM drawdown +0.027)</td></tr>
+<tr><td>Volatility-scaled events</td><td>no change †</td><td>7 of 8 (SVM rebound −0.024)</td></tr>
+</table>
+<p class="lead rise d1" style="margin-top:32px">Across the 32 check intervals, 30 include 0, one leans up and one down: about what chance alone gives.</p>
+<p class="small rise d2" style="margin-top:12px">* Added after the hand check, so exploratory. † Events are moves above 1.25 × past 20-day volatility × √20; the lead-or-echo tests use returns, not events.</p>
+<div class="foot"><p>Be Fearful When Others Are Greedy? · CISC 5800</p><p>Results</p></div>
+<aside>稳健性检验，全部只用测试年之前的数据，大盘。四组：第一，去掉 2021 年 1–2 月 GameStop 那段（那时发帖量暴增、方向覆盖率很低）；第二，方向只用标题和正文；第三，方向只用截图（这一组是看完 50 条核对才加的，算探索性）；第四，大跌和大反弹的门槛按过去 20 天波动率调整：1.25 倍的 20 日标准差，事件率和固定 5% 差不多，但高波动时期门槛更高。结果：每一组里 greed 和 fear 都还是回声，反向 p 在 Holm 后 0.016，正向 Holm 后都是 1.0。主检验在 4 组共 32 个区间里，30 个跨过 0，一个偏正（只用截图时 SVM 预测大跌 +0.027），一个偏负（波动率阈值下 SVM 预测大反弹 −0.024）。95% 区间下纯随机也大约会有 1 到 2 个不跨 0，所以这和零结果一致。另外只用截图时 SVM 加方向后的 AUC 也还低于只用价格。</aside>
+</section>

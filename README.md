@@ -85,7 +85,8 @@ CS5800-FinalProject-MarketSentiment/
 │   ├── feedback/          pre-test feedback-loop tests on the 8-stock panel (exploratory)
 │   ├── ablation/          pre-test ablation of the feature groups
 │   └── figures/           figures drawn by make_figures.py from the saved results
-├── reports/             final report (IEEE format, main.tex with tables/ written by report_tables.py) and the presentation (presentation.pptx)
+├── reports/             final report (IEEE format, main.tex with tables/ written by report_tables.py), the presentation
+│                        (presentation.pptx, built from deck/), and the talk scripts (talk_script.md, talk_script_zh.md)
 └── docs/proposal/       project proposal (PDF and LaTeX)
 ```
 
