@@ -1,0 +1,23 @@
+<section id="models">
+<h2>Models are compared on unseen days</h2>
+<div class="cols">
+<div class="col">
+<p class="label">Feature groups</p>
+<div class="ladder">
+<div class="rung"><p class="lead strong">Price only</p><p class="small">Past returns (1–60 days), volatility, volume, RSI, MACD</p></div>
+<div class="rung"><p class="lead strong">+ VADER or + FinBERT</p><p class="small">Generic text sentiment of titles and bodies</p></div>
+<div class="rung"><p class="lead strong">+ naive Gain share</p><p class="small">Gain posts as a share of all posts, ignoring direction</p></div>
+<div class="rung"><p class="lead strong">+ direction</p><p class="small">Greed, fear and coverage z-scores</p></div>
+<div class="rung main"><p class="lead strong">Main test</p><p class="small">Price + FinBERT + Gain share, with vs without direction</p></div>
+</div>
+</div>
+<div class="col">
+<div class="block"><p class="label">Models</p><p class="lead">L1 and L2 logistic regression, RBF SVM, MLP</p></div>
+<div class="block"><p class="label">Validation</p><p class="lead">Expanding walk-forward folds with a 20-day embargo; ROC-AUC with 95% block-bootstrap intervals</p></div>
+<div class="block"><p class="label">Test year</p><p class="lead">Nov 2025 – Oct 2026, held out, then fit once and scored once on Dec 2</p></div>
+<p class="small rule-top">Market, pre-test: 1,135 scored days with 212 drawdowns and 228 rebounds. Every group is scored on the same days.</p>
+</div>
+</div>
+<div class="foot"><p>Be Fearful When Others Are Greedy? · CISC 5800</p><p>Design</p></div>
+<aside>模型和验证。特征组是一层层加上去的：只用价格；价格加通用文本情绪（VADER 或 FinBERT）；价格加不分方向的 Gain 占比；价格加分方向的指数。主检验是嵌套的：价格 + FinBERT + Gain 占比已经都在，再加方向，看 AUC 变多少。模型用四种：L1、L2 逻辑回归，RBF 核 SVM，MLP。验证用按时间扩展的走步交叉验证：因为标签看未来 20 个交易日，相邻样本的窗口重叠，训练集和验证集之间空出 20 个交易日，防止泄漏。AUC 的区间用块自助法，保留时间上的相关。最后一年（2025 年 11 月到 2026 年 10 月）一直锁着，设计定好后只在 12 月 2 日跑了一次。所有特征组在同样的日子上比较，所以对比是公平的。</aside>
+</section>

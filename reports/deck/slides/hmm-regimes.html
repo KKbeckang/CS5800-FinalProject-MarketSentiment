@@ -1,0 +1,13 @@
+<section id="hmm-regimes">
+<h2>Hidden regimes: the crowd reacts after stress starts</h2>
+<div class="fig-row">
+<img class="fig rise" src="/_blob/e9eb9fd99436a177e4c82249d89c8697" alt="Left: SPY from late 2019 to October 2025 on a log scale, with the hidden Markov model's stressed days shaded, mainly 2020 to early 2021, 2022, and short spells in 2024 and 2025. Right: mean z-scores of post volume (blue) and fear (orange) from 20 days before to 20 days after the start of 8 stress spells. Thick bars mark the 10-day means: before the onset both are near zero; after it post volume is about 0.43 and fear about 0.30.">
+<div class="side">
+<p class="lead rise d1">A two-state HMM on SPY returns and the VIX: calm (VIX ≈ 16) and stressed (VIX ≈ 26).</p>
+<p class="lead rise d2">Before a stress spell starts, nothing moves. After it starts, post volume rises 0.43 SD (Holm p = 0.02) and fear 0.30 SD (p = 0.05).</p>
+<p class="small rise d3">Forecasting the next spell: price + Reddit reaches AUC 0.45, still below chance. Only 8 spells; states from forward filtering only (Lecture 12). Exploratory, pre-test days only.</p>
+</div>
+</div>
+<div class="foot"><p>Be Fearful When Others Are Greedy? · CISC 5800</p><p>Backup</p></div>
+<aside>用第 12 讲的隐马尔可夫模型换一个角度看。市场有看不见的状态：平稳和紧张。观测是每天 SPY 的收益和 VIX，两个状态，高斯发射，用 Baum-Welch 拟合。每天属于哪个状态只用前向算法算，也就是只用当天及以前的数据，不用平滑，也不用 Viterbi，因为它们会用到后面的日子。左图阴影是紧张状态：2020 年疫情到 2021 年初、2022 年熊市、2024 年和 2025 年的几次短暂下跌。紧张时年化波动 29%，VIX 约 26；平稳时 11%，VIX 约 16。右图是 8 次紧张状态开始前后的指数：开始前 10 天，恐惧和发帖量都没有显著变化；开始后 10 天，发帖量升高 0.43 个标准差，Holm 校正后 p = 0.02，恐惧升高 0.30，p = 0.05，贪婪下降。所以人群是在紧张开始之后才反应，又是回声。用平稳日预测未来 20 天会不会进入紧张：价格加 Reddit 的 AUC 0.45，比瞎猜还差。BIC 其实偏好更多状态，3 个状态的结果一样。只有 8 次开始，样本小，这组是看过主结果之后加的探索性分析。</aside>
+</section>

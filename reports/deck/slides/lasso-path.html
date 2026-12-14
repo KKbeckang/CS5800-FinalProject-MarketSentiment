@@ -1,0 +1,17 @@
+<section id="lasso-path">
+<h2>A LASSO keeps price, never Reddit</h2>
+<div class="fig-row">
+<img class="fig rise" src="/_blob/9ce6b6d0598d7ff761ac46f5f2882dcf" alt="Two LASSO coefficient-path plots against the penalty C on a log scale, drawdowns on the left and rebounds on the right. Price inputs are gray, direction inputs blue and other Reddit inputs orange. For drawdowns the one-SE choice sits at the strongest penalty, where every coefficient is zero. For rebounds the one-SE choice at C = 0.01 keeps only gray price lines, led by VIX; the colored Reddit lines leave zero only at weaker penalties.">
+<div class="side">
+<div class="block rise d1">
+<p class="big">0</p>
+<p class="small">Reddit inputs kept by the one-SE rule, for drawdowns or rebounds</p>
+</div>
+<p class="lead rise d2">Drawdowns: the best penalty drops every input. Nothing beats the base rate.</p>
+<p class="lead rise d2">Rebounds: it keeps VIX, the 60-day return and MACD (AUC 0.67).</p>
+<p class="small rise d3">L1 logistic on 16 inputs; C chosen by walk-forward cross-validation with the one-SE rule (Lectures 2–4). Exploratory, pre-test days only.</p>
+</div>
+</div>
+<div class="foot"><p>Be Fearful When Others Are Greedy? · CISC 5800</p><p>Backup</p></div>
+<aside>用课上第 2 到 4 讲的模型选择方法再看一遍。主模型的惩罚是固定的，这里让数据来选：L1 逻辑回归，也就是 LASSO，输入是价格特征加全部 Reddit 输入，一共 16 个。在和主模型一样的 19 个走步验证块上算交叉熵，用一个标准误规则选惩罚：在最低损失一个标准误之内，选最简单的模型。图上灰线是价格，蓝线是方向，橙线是其他 Reddit 输入，虚线是选出来的惩罚。左边大跌：损失最低的就是最强的惩罚，一个输入都不要，也就是说在这段时间里谁都预测不了大跌，价格也不行，和逐年 AUC 那页的非平稳一致。右边大反弹：选出来的模型只留了价格输入，VIX、60 天收益和 MACD，走步 AUC 0.67。放松惩罚时，最先进入的都是价格；Reddit 输入要很弱的惩罚才进来，进来了验证损失也不降。只有发帖量在损失最低的那个惩罚下被留下，系数是负的，但在一个标准误之内可以去掉。这组是看过主结果之后加的，算探索性，只用测试年之前的数据。</aside>
+</section>

@@ -1,0 +1,11 @@
+<section id="test-year">
+<h2>The test year agrees, with one caveat</h2>
+<p class="lead" style="margin-bottom:32px">Nov 2025 – Oct 2026: locked until Dec 2, then run once.</p>
+<div class="cards">
+<div class="card rise"><p class="big">8 / 8</p><p class="lead">main-test intervals include 0 (2 targets × 4 models)</p><p class="small">Wider than pre-test: linear models reach about +0.02 at the top.</p></div>
+<div class="card rise d1"><p class="big">0.008</p><p class="lead">reverse-test p for greed and fear: the same echo pattern</p><p class="small">Caveat: 250 days allow at best Holm 0.061 for 8 columns, so the formal verdict is ‘none’. We should have computed this floor before the run.</p></div>
+<div class="card rise d2"><p class="big">0.79</p><p class="lead">price-only logistic AUC for drawdowns (pre-test: 0.43)</p><p class="small">Skill moves a lot between periods: see the coin-flip slide in the talk.</p></div>
+</div>
+<div class="foot"><p>Be Fearful When Others Are Greedy? · CISC 5800</p><p>Results</p></div>
+<aside>测试年：2025 年 11 月到 2026 年 10 月，一直锁着，12 月 2 日只跑了一次，没有用它来选设计。主检验的 8 个区间（2 个目标 × 4 个模型）全部覆盖 0，和探索结果一致；区间更宽，线性模型上限大约 +0.02，所以测试年本身对增量说不太清，只能说和探索结果不矛盾。领先/回声：反向 p 都是 0.008，方向和回声一致；但要坦白一个失误：250 天只有 130 种平移，最小 p 是 1/131，8 列 Holm 校正后最小只能到 0.061，所以这一族在测试年原则上判不出任何结论，正式判定是 none。这个下限应该在跑之前算出来，我没有算，报告里会写明。另外只用价格的逻辑回归在测试年 AUC 是 0.79，而探索期只有 0.43，原因见正式讲解里“比抛硬币还差”那一页。</aside>
+</section>

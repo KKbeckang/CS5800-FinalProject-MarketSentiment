@@ -23,3 +23,7 @@ venv/
 # OS
 .DS_Store
 Thumbs.db
+
+# Deck build dependencies
+reports/deck/node_modules/
+reports/deck/render/

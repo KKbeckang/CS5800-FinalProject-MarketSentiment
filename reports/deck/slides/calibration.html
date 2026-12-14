@@ -1,0 +1,13 @@
+<section id="calibration">
+<h2>The predicted probabilities are not reliable</h2>
+<div class="fig-row">
+<img class="fig rise" src="/_blob/bd6bc5dbc9bc42c61dfac0986642eb86" alt="Two calibration plots for the L2 logistic model, pre-test. Drawdowns: observed rates fall from about 0.23 to 0.05 as predicted probability rises from 0.02 to 0.34, the wrong way. Rebounds: observed rates rise with predicted probability but stay below the diagonal at the top, 0.63 observed at 0.95 predicted. Price-only and full-model lines lie close together.">
+<div class="side">
+<p class="lead rise d1">Drawdowns: the higher the forecast, the rarer the fall. The model ranks days backwards (AUC 0.43).</p>
+<p class="lead rise d2">Rebounds: the order is right, but a forecast of 0.95 comes true 63% of the time.</p>
+<p class="small rise d3">Adding direction (orange) leaves both curves where they were. L2 logistic, pre-test walk-forward; bins with fewer than 20 days left out.</p>
+</div>
+</div>
+<div class="foot"><p>Be Fearful When Others Are Greedy? · CISC 5800</p><p>Backup</p></div>
+<aside>校准图，原计划里就有。横轴是模型给的概率，纵轴是实际发生的比例，虚线是完美校准。左边大跌：模型越觉得会跌，实际越少跌，方向是反的，这和它 AUC 只有 0.43 一致，也就是前面讲的非平稳：早期训练出来的关系后来反过来了。右边大反弹：排序是对的，但过于自信，预测 0.95 的日子只有 63% 真的反弹。加上方向（橙色）之后两条曲线几乎没变，和主检验一致。所以这些概率不能直接拿来做决策，报告里会写明。用的是 L2 逻辑回归，测试年之前的走步验证，少于 20 天的分箱不画。</aside>
+</section>

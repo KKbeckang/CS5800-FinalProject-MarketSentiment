@@ -1,0 +1,27 @@
+<section id="next-steps">
+<h2>What limits this, and what comes next</h2>
+<div class="cols">
+<div class="col rise">
+<p class="label">Limits</p>
+<ul>
+<li>Direction known for only 16.4% of posts</li>
+<li>BBBY and APHA have no prices (survivorship)</li>
+<li>FinBERT reads 84.7% of posts as neutral</li>
+<li>One test year: only 250 trading days</li>
+<li>Predictive precedence is not causation</li>
+<li>Hand check of 50 posts; title labels mostly unverifiable</li>
+</ul>
+</div>
+<div class="col rise d1">
+<p class="label">Next steps</p>
+<ul>
+<li>IEEE report, at least 6 pages</li>
+<li>A larger gold set to train a classifier</li>
+<li>Intraday data for the feedback loop</li>
+</ul>
+</div>
+</div>
+<div class="callout rise d2" style="margin-top:32px"><p class="lead"><span class="strong">Feedback loop, first look:</span> today’s index predicts neither next-day volume, bullish posts nor returns on 8 stocks (0 of 12 tests). Intraday data might still show one.</p></div>
+<div class="foot"><p>Be Fearful When Others Are Greedy? · CISC 5800</p><p>Backup</p></div>
+<aside>局限：只有 16.4% 的帖子能判断方向，用截图标签训练的文本模型也没法可靠地扩大覆盖（押跌的精确率最高 65%，没到 80% 的线）；50 只股票里 BBBY 和 APHA 没有价格，有幸存者偏差；FinBERT 把 84.7% 的帖子判成中性，它读不懂 WSB 的俚语；测试年只有 250 个交易日，统计功效有限；领先/回声检验说的是预测上的先后，不是因果；标签核对只有 50 条，而且来自标题的标签大多没法核对。下一步：写完 IEEE 格式的报告；标一个足够大的金标准来训练方向分类器；用日内数据再看反馈循环。反馈循环的初步检验（探索性，只用测试年之前的数据）：在 8 只股票上，今天的贪婪、恐惧、Gain 占比和发帖量，都预测不了第二天的异常成交量、第二天帖子押涨的比例和第二天的收益，12 个检验经 Holm 校正后没有一个显著；只看 GME 和 AMC 也一样。要说明的是押涨比例那一项只有 827 个股票日（要求连续 5 天都有判断出方向的帖子），比较单薄。日线可能太粗，反馈如果存在，可能发生在一天之内，需要日内或订单流数据。</aside>
+</section>

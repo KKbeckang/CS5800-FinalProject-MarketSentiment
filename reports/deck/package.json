@@ -1,0 +1,8 @@
+{
+  "name": "cs5800-deck",
+  "private": true,
+  "description": "Builds reports/presentation.pptx from the slide sources in this folder",
+  "dependencies": {
+    "pptxgenjs": "^3.12.0"
+  }
+}

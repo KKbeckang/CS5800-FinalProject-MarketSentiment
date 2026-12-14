@@ -1,0 +1,29 @@
+<section id="lead-echo-test">
+<h2>A shift test separates lead from echo</h2>
+<svg class="rise" width="1664" height="250" viewBox="0 0 1664 250" aria-label="Diagram: past SPY returns point to the index on day t (echo, tested by the reverse test); the index on day t points to future SPY returns (lead, tested by the forward test).">
+<rect x="0" y="30" width="420" height="150" rx="12" fill="#ECEAE2"/>
+<text x="210" y="100" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="32" font-weight="600" fill="#14213D">Past SPY returns</text>
+<text x="210" y="142" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="24" fill="#4A5568">before day t</text>
+<rect x="622" y="30" width="420" height="150" rx="12" fill="#14213D"/>
+<text x="832" y="100" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="32" font-weight="600" fill="#F7F6F2">Index on day t</text>
+<text x="832" y="142" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="24" fill="#C9D3E3">greed, fear, Gain share</text>
+<rect x="1244" y="30" width="420" height="150" rx="12" fill="#ECEAE2"/>
+<text x="1454" y="100" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="32" font-weight="600" fill="#14213D">Future SPY returns</text>
+<text x="1454" y="142" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="24" fill="#4A5568">after day t</text>
+<line x1="436" y1="105" x2="596" y2="105" stroke="#f47230" stroke-width="4"/>
+<polygon points="612,105 594,95 594,115" fill="#f47230"/>
+<text x="524" y="84" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="600" fill="#14213D">echo?</text>
+<text x="524" y="142" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="24" fill="#4A5568">reverse test</text>
+<line x1="1058" y1="105" x2="1218" y2="105" stroke="#257de0" stroke-width="4"/>
+<polygon points="1234,105 1216,95 1216,115" fill="#257de0"/>
+<text x="1146" y="84" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="600" fill="#14213D">lead?</text>
+<text x="1146" y="142" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="24" fill="#4A5568">forward test</text>
+</svg>
+<div class="stats rise d1" style="margin-top:40px">
+<div class="stat"><p class="label">Controls</p><p class="lead">The forward test holds past 1, 5, 20 and 60-day returns, volatility and VIX constant.</p></div>
+<div class="stat"><p class="label">Circular shifts</p><p class="lead">p-values from shifting the index in time: keeps its autocorrelation, breaks its link to prices.</p></div>
+<div class="stat"><p class="label">Holm correction</p><p class="lead">Across the 8 index columns. Verdict: leading, echo, feedback or none.</p></div>
+</div>
+<div class="foot"><p>Be Fearful When Others Are Greedy? · CISC 5800</p><p>Design</p></div>
+<aside>怎么区分领先和回声。两个方向都检验：反向检验问过去的 SPY 收益能不能预测今天的指数，如果能，就是回声；正向检验问指数能不能预测未来收益，而且要先控制过去 1、5、20、60 天的收益、波动率和 VIX。60 天的控制是必需的：模拟里，滞后几周的回声如果只控制 1 天收益，会被误判成领先。p 值不用常规公式，而是把指数整条在时间上循环平移，保留它自己的自相关，但切断和价格的真实联系，得到零分布。模拟显示只用 Newey-West 会严重假阳性：两条无关序列，反向假阳性率可以到 100%。8 列指数之间做 Holm 校正。判定分四种：领先、回声、双向（feedback）、无。这些设置都在跑全样本之前定下。</aside>
+</section>

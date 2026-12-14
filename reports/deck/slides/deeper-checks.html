@@ -1,0 +1,14 @@
+<section id="deeper-checks">
+<h2>Deeper checks: still echo, still no lead</h2>
+<table class="results rise">
+<tr><th>Check (pre-test, exploratory)</th><th>Result</th></tr>
+<tr><td>8 stocks, four robustness checks</td><td>Echo every time; 32 of 32 intervals include 0</td></tr>
+<tr><td>Drop stale screenshots (7+ days)</td><td>Echo; 8 of 8 intervals include 0</td></tr>
+<tr><td>Fresh screenshots only (≤ 1 day) *</td><td>Echo; 8 of 8 include 0; no lead after Holm</td></tr>
+<tr><td>Text models to label more posts (TF-IDF, FinBERT, Qwen)</td><td>Best AUC 0.70; 80% bearish precision only on 14 posts: none added</td></tr>
+<tr><td>Feedback loop on 8 stocks</td><td>Next-day volume, bullish posts, returns: 0 of 12</td></tr>
+</table>
+<p class="small rise d1" style="margin-top:24px">* Before correction, fresh fear predicts the next day at p = 0.010, but toward momentum, not reversal, and it fades by day 5.</p>
+<div class="foot"><p>Be Fearful When Others Are Greedy? · CISC 5800</p><p>Backup</p></div>
+<aside>这一页是 12 月 5 日晚上加的五组更深入的检验，全部只用测试年之前的数据，都算探索性。第一，同样四组稳健性检验在 8 只股票的面板上再做一遍：greed 和 fear 每组都是回声，主检验 32 个区间全部跨过 0。第二，去掉截图日期比发帖早 7 天以上的旧帖，只把它们的方向改成未知：结果和主结果几乎一样。第三，只保留截图日期在 1 天以内的新帖的方向：仍然是回声，模型 8 个区间都跨 0；但正向检验校正前的 p 值变小了，恐惧预测第二天收益 p = 0.010，Holm 校正后 0.080，不显著。方向是动量（恐惧高，第二天略跌；贪婪高，第二天略涨），不是逆向反转，而且到 5 天就消失了，效应很小，每个标准差大约 0.08% 的日收益。这只是一个可以以后追的线索，不是结论。第四，文本模型：用截图判出的方向当标签，只看文字规则判断不了的标题和正文，训练 TF-IDF 加逻辑回归。交叉验证 AUC 0.68，押跌的精确率最高 65%，达不到事先定的 80%，所以没有用它给新帖子打标签。12 月 6 日又试了更强的表示，同样的帖子和折：加字符 n-gram 的 TF-IDF，AUC 0.695；冻结的 FinBERT 向量加逻辑回归，0.613；冻结的 Qwen2.5-0.5B 向量，0.651；三者平均，0.698。两个预训练模型反而不如 TF-IDF。只看大盘帖，股票代码帮不上忙，都只有 0.50 到 0.57。只有三者平均在 0.9 那一档押跌精确率到了 86%，但只判了 14 条押跌，对了 12 条，区间 60% 到 96%，又是五个变体里唯一过线的，所以也没有用。微调 transformer 没有试。这说明 16.4% 的覆盖率是数据本身的限制，不是少了一个模型：方向写在截图里，不在标题里。第五，反馈循环的初步检验：在 8 只股票上，今天的贪婪、恐惧、Gain 占比和发帖量，都预测不了第二天的异常成交量、第二天帖子押涨的比例和第二天的收益，12 个检验 Holm 校正后都不显著，GME 和 AMC 单独看也一样。押涨比例那一项只有 827 个股票日，比较单薄。</aside>
+</section>

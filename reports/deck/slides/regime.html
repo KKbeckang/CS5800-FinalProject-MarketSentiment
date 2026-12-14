@@ -1,0 +1,18 @@
+<section id="regime">
+<p class="eyebrow" style="margin-bottom:12px">Surprise 4 of 4</p>
+<h2>Our price model did worse than a coin flip</h2>
+<div class="fig-row">
+<img class="fig-narrow rise" src="/_blob/5427dd84a7984412fbb2cc089a4b6fa2" alt="Bar chart of ROC-AUC for the price-only SPY drawdown model by year: 2021 0.54, 2022 0.36, 2023 0.42, 2024 0.32, 2025 0.63, and 0.79 in the test year, against a dashed chance line at 0.5.">
+<div class="side">
+<p class="lead rise d1">Price-only drawdown model, before the test year: AUC 0.43. By year it runs from 0.32 to 0.79.</p>
+<div class="stats rise d2" style="gap:32px">
+<div class="stat"><p class="stat-num">0.65</p><p class="small">volatility alone, pre-test</p></div>
+<div class="stat"><p class="stat-num">0.60</p><p class="small">VIX alone, pre-test</p></div>
+<div class="stat"><p class="stat-num">0.63</p><p class="small">in-sample fit, pre-test</p></div>
+</div>
+<p class="rise d3">Not a bug: the features carry information, but the market drifts. So every comparison is walk-forward with a 20-day gap, on the same days, and the test year stayed locked until one final run.</p>
+</div>
+</div>
+<div class="foot"><p>Be Fearful When Others Are Greedy? · CISC 5800</p><p>The forecast</p></div>
+<aside>【约 40 秒】然后是预测检验。第四个意外：还没加任何 Reddit 特征，只用价格预测大跌的模型 AUC 是 0.43，比抛硬币还差。我第一反应是代码有 bug。但单看波动率就有 0.65，说明特征是有信息的。按年拆开，从 2024 年的 0.32 到测试年的 0.79：市场在漂移。所以我们所有比较都按时间走步验证，训练和验证之间空 20 天，所有模型在同样的日子上比，测试年一直锁着，最后只跑一次。（被问到：VIX 单独 0.60，样本内拟合 0.63；模型最早在 2020 年疫情后的行情上训练，后来大跌和波动率的关系变了。）</aside>
+</section>
