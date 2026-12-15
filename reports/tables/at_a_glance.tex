@@ -1,0 +1,19 @@
+\begin{table*}[t]
+\centering
+\caption{Results at a glance across all four empirical pillars and the held-out test year. All exploratory tests use strictly pre-test data ($<\text{Nov 1, 2025}$) with autocorrelation-safe inference and multiplicity control; the held-out test year (Nov 2025--Oct 2026) was evaluated once on frozen pre-test models.}
+\label{tab:glance}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{p{2.7cm}p{3.5cm}p{6.8cm}l}
+\toprule
+Pillar / Question & Data \& Method & Key Empirical Result & Verdict \\
+\midrule
+1. Return echo \& test year & SPY \& 8-stock panel; circular shifts; 20d-embargo WF (1$\times$ test yr) & Echo peaks $k=-1$ (rev.\ Holm $p=0.016$, fwd $1.00$); pre-test L2 upper bound $+$0.003; test-yr L2 $-$0.004 (all span 0). & Pure echo \\
+2. OCR ceiling \& Parser V2 & 71.2\% undecided OCR; 5 ML families vs.\ Parser V2 & ML drops $0.820 \to 0.680$ ($0.553$ SPY); Parser V2 adds $+7{,}530$ labels at 96.4\% clean prec. & Rules beat ML \\
+3. Causal denoising & Bit-exact EB-BB, Kalman ($R_t=v_0/n_t$), EWMA5, $9.5\times$ pooling & Noise 60\% $\to$ 18\%--22\% (G/F); Kalman keeps 1d sharp ($-$0.41 vs.\ EWMA5 $-$0.34); 13/13 echo, 0/48 WF. & Not noise \\
+4. Vol., volm.\ \& disagreement & 48-stock HAR-RV ($N=65{,}546$), $D_{\text{unb}}$, Match A/B, 1,707 OOS & \texttt{log\_posts} $t$: $+11.7 \to +1.16$ ($p=0.25$); Match A $+47\% \to$ B $+2.5\%$; 0/1,707 OOS; 59$\times$--148$\times$ echo/lead. & Controls kill lead \\
+5. Options, 0DTE \& delay & 48 stocks vs.\ SPY (93.6\% opt.), 0DTE, sub-daily clock, delay & Stocks 2.89$\times$ rally bias vs.\ SPY put-bragging inversion ($p=0.016$); 0DTE 25\% $\to$ 63\% (14$\times$ text); slow loss delay ($t=+3.61$). & Mechanism \\
+6. Archive \& multiplicity & Jul--Aug 2023 break, Date+TxtFE 404s, placebos, 7,242 tests & Silent 404s 19\% $\to$ 39\%; Loss self-censorship $+3.72$\,pp ($t=+6.89$, 6/6 yrs) vs.\ 0\,pp imgur \& $-$5.39\,pp mod; 0/7,242 fwd. & Robust null \\
+\bottomrule
+\end{tabular}
+\end{table*}

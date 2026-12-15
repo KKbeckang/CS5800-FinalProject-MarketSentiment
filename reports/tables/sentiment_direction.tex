@@ -1,0 +1,23 @@
+\begin{table}[t]
+\centering
+\caption{Generic text sentiment against flair and position direction on pre-test posts (before November 2025; exploratory). Top: Pearson correlations with Gain flair and with bullish direction (rule-decided posts, and hand-labeled bullish/bearish posts from the 50-post blind check). Bottom: mean scores by flair--direction quadrant. VADER scores 45.2\% of pre-test posts as exactly neutral.}
+\label{tab:sentimentdir}
+\small
+\begin{tabular}{lrr}
+\toprule
+Comparison (pre-test) & VADER & FinBERT \\
+\midrule
+\multicolumn{3}{l}{\emph{Pearson $r$}} \\
+Gain flair, all ($n=310{,}220$) & $+$0.208 & $+$0.297 \\
+Gain flair, decided ($n=49{,}495$) & $+$0.270 & $+$0.311 \\
+Bullish dir., decided ($n=49{,}495$) & $+$0.090 & $+$0.069 \\
+Bullish dir., hand check ($n=31$) & $-$0.029 & $-$0.069 \\
+\midrule
+\multicolumn{3}{l}{\emph{Mean score by quadrant (decided posts)}} \\
+Bullish Gain ($n=22{,}652$) & $+$0.278 & $+$0.100 \\
+Bearish Gain ($n=9{,}835$) & $+$0.179 & $+$0.040 \\
+Bullish Loss ($n=12{,}085$) & $+$0.017 & $-$0.129 \\
+Bearish Loss ($n=4{,}923$) & $-$0.059 & $-$0.172 \\
+\bottomrule
+\end{tabular}
+\end{table}

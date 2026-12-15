@@ -1,0 +1,37 @@
+\begin{table*}[t]
+\centering
+\caption{OCR failure taxonomy, black-box ML domain-shift ceiling, and domain-aware Parser V2 (pre-test). Panel A breaks down the 71,182 undecided OCR screenshots (71.2\% of 99,918 readable screens) and documents the text \texttt{SHORT\_RE} bug (bare ``shorts'' agrees with screenshots only 12.3\% of the time). Panel B compares 5-fold stripped CV against the disjoint clean holdout ($n=5{,}187$): ML collapses near the market-index prior and flips a coin on portfolio P\&L charts. Panel C reports Parser V2 holdout precision and discloses the composition of its +7,558 newly decided posts (+7,530 net).}
+\label{tab:ocrml}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lrrrrr}
+\toprule
+Category / Model / Rule Slice & $n$ & Share/AUC/Prec. & SPY Share/AUC & Stock/Bull & Bear/Bug \\
+\midrule
+\multicolumn{6}{l}{\emph{Panel A: Undecided OCR Taxonomy (top 5 of 9 categories) \& Text Rule Audit}} \\
+\quad Portfolio summary / P\&L curve (no position) & 18,349 & 25.8\% & 40.4\% & --- & --- \\
+\quad Meme or non-brokerage screenshot & 14,813 & 20.8\% & 13.3\% & --- & --- \\
+\quad Unparsed option screen (UI/format gap) & 12,648 & 17.8\% & 28.6\% & --- & --- \\
+\quad Other broker or financial summary & 8,936 & 12.6\% & 10.0\% & --- & --- \\
+\quad Unparsed equity share holding & 8,209 & 11.5\% & 1.7\% & --- & --- \\
+\quad Text rule audit: \texttt{PUT\_RE} vs.\ bare ``shorts'' & 1,453 / 57 & --- & --- & 92.6\% & 12.3\% \\
+\midrule
+\multicolumn{6}{l}{\emph{Panel B: OCR ML Domain-Shift Ceiling (5-Fold Stripped CV vs.\ Disjoint Clean Holdout)}} \\
+\quad 5-fold stripped CV (\texttt{Logit\_L2}, in-dist.) & 21,600 & 0.820 & 0.655 & 0.801 & --- \\
+\quad Holdout baseline: market-index flag only & 5,187 & 0.631 & 0.500 & 0.500 & --- \\
+\quad Holdout ML: 5-model OCR ensemble & 5,187 & 0.680 & 0.553 & 0.681 & --- \\
+\quad Holdout ML: \texttt{Logit\_L2} (TF-IDF + stats) & 5,187 & 0.676 & 0.555 & 0.675 & --- \\
+\quad Holdout ML: calibrated linear SVM & 5,187 & 0.666 & 0.539 & 0.666 & --- \\
+\quad Holdout ML: HistGBDT on SVD(200) & 5,187 & 0.606 & 0.512 & 0.608 & --- \\
+\quad Holdout ML: MLP on SVD(200) & 5,187 & 0.613 & 0.540 & 0.620 & --- \\
+\quad Holdout ML on portfolio P\&L charts only & 1,626 & 0.513 & --- & --- & --- \\
+\midrule
+\multicolumn{6}{l}{\emph{Panel C: Parser V2 Holdout Precision \& Corpus Composition Disclosure (+7,558 new / +7,530 net)}} \\
+\quad Parser V2 (R1+R2+R3), clean holdout & 670 & 96.4\% & 95.2\% & 97.1\% & 92.4\% \\
+\quad Parser V2, 2022--2025 clean holdout & 279 & 95.0\% & 100.0\% & 95.1\% & 94.4\% \\
+\quad Parser V2, unfiltered holdout (incl.\ ``shorts'') & 764 & 88.1\% & 93.5\% & 87.0\% & 94.1\% \\
+\quad Composition: R3 shares (6,560, 86.8\%; 4,638 in '21) & 412 & 96.8\% & 66.7\% & 97.3\% & --- \\
+\quad Composition: R1+R2 options (998, 13.2\%, 6/6 yrs) & 258 & 95.7\% & 97.4\% & 96.4\% & 94.4\% \\
+\bottomrule
+\end{tabular}
+\end{table*}

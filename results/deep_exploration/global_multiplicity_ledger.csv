@@ -1,0 +1,62 @@
+track,subfamily,hypothesis_type,n_tests,n_raw_lt05,n_bh_lt05,n_holm_lt05,n_pooled_bh_lt05,n_pooled_holm_lt05,n_genuine_fwd_improvements,verdict_summary
+Track1_Volatility_Volume,F1_SPY_FWD_ALL_WSB,forward_prediction,504,36,0,0,0,0,0,Null: 0 BH/Holm after HAR+VIX controls
+Track1_Volatility_Volume,F1_SPY_FWD_MARKET,forward_prediction,504,20,0,0,0,0,0,Null: 0 BH/Holm after HAR+VIX controls
+Track1_Volatility_Volume,F2_SPY_INC_ALL_WSB,forward_prediction,273,29,0,0,0,0,0,Null: 0 BH/Holm incremental volatility/volume
+Track1_Volatility_Volume,F2_SPY_INC_MARKET,forward_prediction,273,12,0,0,0,0,0,Null: 0 BH/Holm incremental volatility/volume
+Track1_Volatility_Volume,F3_PANEL_FWD_panel48_daily,forward_prediction,392,60,1,0,4,0,0,Null: 0 Holm; 1 BH hit is negative abn_vol mean-reversion
+Track1_Volatility_Volume,F3_PANEL_FWD_panel48_weekly,forward_prediction,294,26,0,0,0,0,0,Null: 0 BH/Holm on 48-stock weekly vol/volume
+Track1_Volatility_Volume,F3_PANEL_FWD_panel8_daily,forward_prediction,392,13,0,0,0,0,0,Null: 0 BH/Holm on 8-stock daily vol/volume
+Track1_Volatility_Volume,F3_PANEL_FWD_panel8_daily_z,forward_prediction,144,12,0,0,0,0,0,Null: 0 BH/Holm on z-scored 8-stock panel
+Track1_Volatility_Volume,F4_PANEL_INC_panel48_daily_active_known_ge2,forward_prediction,198,15,0,0,0,0,0,Null: 0 BH/Holm on active known>=2 (D_unb unbiased)
+Track1_Volatility_Volume,F4_PANEL_INC_panel48_daily_active_known_ge5,forward_prediction,144,0,0,0,0,0,0,Null: 0/144 even at raw p<0.05 on known>=5
+Track1_Volatility_Volume,F4_PANEL_INC_panel48_daily_full_nl_vol_ctrl,forward_prediction,198,34,0,0,0,0,0,Null: 0 BH/Holm under nonlinear HAR-Vol controls
+Track1_Volatility_Volume,F4_PANEL_INC_panel48_weekly_active_known_ge2,forward_prediction,198,8,0,0,0,0,0,Null: 0 BH/Holm weekly known>=2
+Track1_Volatility_Volume,F4_PANEL_INC_panel48_weekly_active_known_ge5,forward_prediction,144,5,0,0,0,0,0,Null: 0 BH/Holm weekly known>=5
+Track1_Volatility_Volume,F4_PANEL_INC_panel48_weekly_full_nl_vol_ctrl,forward_prediction,198,17,0,0,0,0,0,Null: 0 BH/Holm weekly nonlinear controls
+Track1_Volatility_Volume,F4_PANEL_INC_panel8_daily_active_known_ge2,forward_prediction,198,6,0,0,0,0,0,Null: 0 BH/Holm panel-8 known>=2
+Track1_Volatility_Volume,F4_PANEL_INC_panel8_daily_active_known_ge5,forward_prediction,144,0,0,0,0,0,0,Null: 0/144 raw panel-8 known>=5
+Track1_Volatility_Volume,F4_PANEL_INC_panel8_daily_full_nl_vol_ctrl,forward_prediction,198,8,0,0,0,0,0,Null: 0 BH/Holm panel-8 nonlinear controls
+Track1_Volatility_Volume,F5_CLEAN_HARVOL,forward_prediction,9,2,0,0,0,0,0,Null: 0 BH/Holm clean HAR-Volume control ladder
+Track1_Volatility_Volume,F6_OOS_CLEAN_LVOL,forward_prediction,27,5,4,4,4,4,0,Degrades OOS: 4/4 Holm survivors are negative DM (WSB hurts HAR-Vol)
+Track1_Volatility_Volume,F6_OOS_PANEL48_DAILY,forward_prediction,336,121,16,4,33,4,0,Degrades OOS: 4/4 Holm negative DM; 0 genuine beats vs best M0_HAR
+Track1_Volatility_Volume,F6_OOS_PANEL48_WEEKLY,forward_prediction,240,76,9,3,16,3,0,Degrades OOS: 3/3 Holm & 9/9 BH are negative DM (WSB hurts HAR)
+Track1_Volatility_Volume,F6_OOS_PANEL8_DAILY,forward_prediction,288,66,2,0,7,0,0,Degrades OOS: 2/2 BH are negative DM (WSB hurts HAR)
+Track1_Volatility_Volume,F6_OOS_SPY_ALL_WSB,forward_prediction,408,83,1,1,6,1,0,Degrades OOS: 1/1 Holm is negative DM (WSB hurts HAR)
+Track1_Volatility_Volume,F6_OOS_SPY_MARKET,forward_prediction,408,115,7,1,10,1,0,Degrades OOS: 1/1 Holm & 7/7 BH are negative DM (WSB hurts HAR)
+Track2_Behavioral_Archive,Q1_expost_deletion_spy,forward_prediction,24,3,3,0,0,0,0,Null: 0/24 pillar-Holm & 0/24 global-Holm ex-post SPY deletion look-ahead
+Track2_Behavioral_Archive,Q1_expost_deletion_ss,forward_prediction,12,1,1,0,0,0,0,Null: 0/12 pillar-Holm & 0/12 global-Holm ex-post stock deletion look-ahead
+Track2_Behavioral_Archive,Q1_loss_self_censorship,behavioral_or_echo_mechanism,17,13,12,9,11,7,0,Tier A Mechanism: Loss screenshots vanish +3.72pp (pure text-ticker FE) vs 0.00pp imgur
+Track2_Behavioral_Archive,Q1_ocr_missing_ss,forward_prediction,12,0,0,0,0,0,0,Null: 0/12 even at raw p<0.05 for unremoved 404 future returns
+Track2_Behavioral_Archive,Q2_brag_fast_confess_slow,behavioral_or_echo_mechanism,48,36,35,24,27,17,0,Qualified Tier A Mechanism: Losses posted slower (survives multi-chart/expired-opt drops)
+Track2_Behavioral_Archive,Q2_panel48_asymmetry,behavioral_or_echo_mechanism,32,27,24,12,15,9,0,Tier A Mechanism: Single-stock self-enhancement (bull_gain 2.89x bull_loss)
+Track2_Behavioral_Archive,Q2_spy_cross_asymmetry,behavioral_or_echo_mechanism,20,9,8,4,6,0,0,Tier A Mechanism: SPY 93.6% options put-bragging inverts aggregate asymmetry
+Track2_Behavioral_Archive,Q3_opt_vs_shr_behav,behavioral_or_echo_mechanism,3,1,1,1,1,1,0,Tier A Mechanism: Options posts are far more bearish/intraday than shares
+Track2_Behavioral_Archive,Q3_opt_vs_shr_fwd_ret,forward_prediction,63,8,5,0,0,0,0,Null: 0/63 pillar-Holm & 0/63 pooled-BH forward returns (options vs shares)
+Track2_Behavioral_Archive,Q3_opt_vs_shr_vol,forward_prediction,24,16,15,0,0,0,0,Refuted Null: 0/24 Holm; close-to-close HAR blip dies under GK HAR-RV OOS (p=0.762)
+Track3_CrossSection_Regimes,P1_Portfolios,forward_prediction,32,5,0,0,0,0,0,Null: 0 BH/Holm weekly quintile portfolio alphas
+Track3_CrossSection_Regimes,P1_TieFreePort,forward_prediction,3,1,0,0,0,0,0,Null: 0 BH/Holm tie-free portfolio sort
+Track3_CrossSection_Regimes,P1_Weekly_2WayFE,forward_prediction,96,10,1,0,0,0,0,Null: 0 Holm (1 BH hit is negative 4w abn_vol mean reversion)
+Track3_CrossSection_Regimes,P1_Weekly_FM,forward_prediction,96,3,0,0,0,0,0,Null: 0/96 BH/Holm Fama-MacBeth weekly panel
+Track3_CrossSection_Regimes,P2_Event_48stocks_MatchA_PriceVol,forward_prediction,48,15,11,8,11,7,0,"Confounder Expose: Match A +1d volume hits (+0.388, t=9.02) vanish 100% under Match B"
+Track3_CrossSection_Regimes,P2_Event_48stocks_MatchB_PriceVolContempVol,forward_prediction,48,2,1,0,0,0,0,"Null: 0 Holm once contemporaneous volume is matched (+0.024, t=0.71)"
+Track3_CrossSection_Regimes,P2_Event_SPY_MatchA_PriceVol,forward_prediction,27,1,0,0,0,0,0,Null: 0 BH/Holm SPY matched events (Match A)
+Track3_CrossSection_Regimes,P2_Event_SPY_MatchB_PriceVolContempVol,forward_prediction,27,0,0,0,0,0,0,Null: 0/27 raw SPY matched events (Match B)
+Track3_CrossSection_Regimes,P3_HetEvent_MatchA_PriceVol,forward_prediction,48,19,2,0,0,0,0,Attenuated/Null: 0 Holm retail vs mega-cap event heterogeneity
+Track3_CrossSection_Regimes,P3_HetEvent_MatchB_PriceVolContempVol,forward_prediction,48,10,2,0,2,0,0,Attenuated/Null: 0 Holm under Match B
+Track3_CrossSection_Regimes,P3_HetFE_dyn_low_liq,forward_prediction,72,28,8,0,4,0,0,Tier B/Attenuated: 0 Holm; attenuated by asymmetric leverage & post-2021 p>0.10
+Track3_CrossSection_Regimes,P3_HetFE_retail_intensity,forward_prediction,72,20,5,0,4,0,0,Tier B/Attenuated: 0 Holm; attenuated by asymmetric leverage & post-2021 p>0.10
+Track3_CrossSection_Regimes,P4_Fwd_WF_DM,forward_prediction,56,29,14,9,11,7,0,Degrades OOS: 9/9 Holm & 14/14 BH are negative DM (PCA/GMM hurts forward prediction)
+Track3_CrossSection_Regimes,P4_GMM_Contemp_Shift,behavioral_or_echo_mechanism,4,4,4,0,2,0,0,Tier B Contemp Thermometer: OOS 2023-25 GMM separates Stress vs Euphoria (+3.03 VIX pts)
+Track4_OCR_Denoising_Stakes,Exp3_Denoised:Panel8_leadlag_fwd,forward_prediction,10,0,0,0,0,0,0,Null: 0/10 raw denoised Panel-8 forward return lead-lag
+Track4_OCR_Denoising_Stakes,Exp3_Denoised:SPY_events_fwd,forward_prediction,16,0,0,0,0,0,0,Null: 0/16 raw denoised SPY drawdown/rebound events
+Track4_OCR_Denoising_Stakes,Exp3_Denoised:SPY_horizons_fwd,forward_prediction,32,2,0,0,0,0,0,Null: 0 BH/Holm denoised SPY multi-horizon returns
+Track4_OCR_Denoising_Stakes,Exp3_Denoised:SPY_leadlag_fwd,forward_prediction,20,0,0,0,0,0,0,Null: 0/20 raw denoised SPY lead-lag (all pure echo)
+Track4_OCR_Denoising_Stakes,Exp3_Denoised:Vol_ALL_WSB_V2_2022_2025,forward_prediction,10,8,0,0,0,0,0,Null: 0 global BH/Holm (2022-25 subsample blip fails full pre-test & OOS)
+Track4_OCR_Denoising_Stakes,Exp3_Denoised:Vol_ALL_WSB_V2_full_pretest,forward_prediction,10,6,0,0,0,0,0,Null: 0 global BH/Holm denoised ALL_WSB volatility
+Track4_OCR_Denoising_Stakes,Exp3_Denoised:Vol_MARKET_V2_2022_2025,forward_prediction,14,0,0,0,0,0,0,Null: 0/14 raw denoised MARKET volatility (2022-25)
+Track4_OCR_Denoising_Stakes,Exp3_Denoised:Vol_MARKET_V2_full_pretest,forward_prediction,14,0,0,0,0,0,0,Null: 0/14 raw denoised MARKET volatility (full pre-test)
+Track4_OCR_Denoising_Stakes,Exp4_Dollar:Panel8_dollar_leadlag_fwd,forward_prediction,8,1,0,0,0,0,0,Null: 0 BH/Holm whale/dollar-weighted Panel-8 forward returns
+Track4_OCR_Denoising_Stakes,Exp4_Dollar:SPY_dollar_horizons_fwd,forward_prediction,24,0,0,0,0,0,0,Null: 0/24 raw dollar-weighted SPY multi-horizon returns
+Track4_OCR_Denoising_Stakes,Exp4_Dollar:SPY_dollar_leadlag_fwd,forward_prediction,12,0,0,0,0,0,0,Null: 0/12 raw dollar-weighted SPY lead-lag (all pure echo)
+Track4_OCR_Denoising_Stakes,Exp4_Dollar:Vol_dollar_2022_2025,forward_prediction,14,2,0,0,0,0,0,Null: 0 BH/Holm dollar-weighted volatility (2022-25)
+Track4_OCR_Denoising_Stakes,Exp4_Dollar:Vol_dollar_full_pretest,forward_prediction,14,0,0,0,0,0,0,Null: 0/14 raw dollar-weighted volatility (full pre-test)

@@ -1,0 +1,27 @@
+\begin{table*}[!htbp]
+\centering
+\caption{Unsupervised PCA and GMM ($K=3$) latent WSB stress regimes (Tier B2, reframed honestly). Panel A shows walk-forward contemporaneous ROC-AUC: 60-day rolling $z$-scoring destroys low-frequency regime structure (0.860 $\to$ 0.566), whereas raw 9-feature levels and even single-feature \texttt{bear\_gain} match or beat PCA+GMM. Panel B verifies that PC1 is temporally invariant (split-half Tucker congruence 0.985 daily, 0.976 weekly) and an OOS GMM separates contemporaneous VIX/RV stress cleanly without improving forward 5d or 20d volatility forecasts.}
+\label{tab:pcagmm}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lccccc}
+\toprule
+\multicolumn{6}{l}{\emph{Panel A: Walk-Forward Contemporaneous Stress Classification (ROC-AUC; Pre-Test)}} \\
+Feature Set / Model & Wk VIX$\ge$22 (All) & (22--25) & (23--25) & Day HMM (All) & (22--25) \\
+\midrule
+\quad Raw levels (9 WSB vars, benchmark) & 0.860 & 0.876 & 0.646 & 0.647 & 0.705 \\
+\quad Single feature: \texttt{bear\_gain} share & 0.827 & 0.867 & 0.693 & 0.545 & 0.629 \\
+\quad Unsupervised PCA(3) + GMM($K=3$) & 0.851 & 0.869 & 0.571 & 0.585 & 0.659 \\
+\quad 4-feature raw levels & 0.778 & 0.836 & 0.646 & 0.570 & 0.639 \\
+\quad 4-feature 60d rolling $z$-scores & 0.566 & 0.629 & 0.457 & 0.488 & 0.528 \\
+\midrule
+\multicolumn{6}{l}{\emph{Panel B: Strictly Out-of-Sample GMM Stress Thermometer vs.\ Forward Forecast Failure}} \\
+Test / Horizon & \multicolumn{2}{c}{Regime Means / Baseline} & Diff.\ / 20d & $p_{\text{shift}}$ & Reading \\
+\midrule
+\quad OOS GMM (fit 2020--22 $\to$ 2023--25): Daily VIX & \multicolumn{2}{c}{Stress 19.05 vs.\ Euph.\ 16.02} & $+$3.03\,pts & $p=0.003$ & Thermometer \\
+\quad OOS GMM (fit 2020--22 $\to$ 2023--25): Weekly RV & \multicolumn{2}{c}{Stress 16.2\% vs.\ Euph.\ 10.9\%} & $+$5.4\,pp & $p=0.007$ & Thermometer \\
+\quad Refit GMM (2022--25): Daily VIX & \multicolumn{2}{c}{Stress 24.28 vs.\ Euph.\ 17.04} & $+$7.24\,pts & $p=0.001$ & Thermometer \\
+\quad Forward OOS $R^2$ (PriceOnly vs.\ +PCA+GMM) & \multicolumn{2}{c}{5d RV: 0.419 vs.\ 0.402} & \multicolumn{2}{c}{20d RV: 0.258 vs.\ 0.177} & Fails forward \\
+\bottomrule
+\end{tabular}
+\end{table*}

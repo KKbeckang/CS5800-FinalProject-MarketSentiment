@@ -1,0 +1,33 @@
+\begin{table*}[t]
+\centering
+\caption{Walk-forward ROC-AUC and PR-AUC for market (SPY) 5\% drawdowns and rebounds before the test year, across all feature groups and models. ``Tone'' denotes FinBERT; ``dir.'' adds greed, fear, and direction coverage; ``split fear'' replaces fear with bullish losses and bearish gains.}
+\label{tab:scores}
+\small
+\begin{tabular}{lrrrrrrrr}
+\toprule
+ & \multicolumn{2}{c}{L1 logit} & \multicolumn{2}{c}{L2 logit} & \multicolumn{2}{c}{SVM (RBF)} & \multicolumn{2}{c}{MLP} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+Feature group & ROC & PR & ROC & PR & ROC & PR & ROC & PR \\
+\midrule
+\multicolumn{9}{l}{\emph{SPY drawdown $\ge 5\%$: 1,135 days, 212 events (base rate 0.187)}} \\
+Price only & 0.442 & 0.165 & 0.431 & 0.161 & 0.590 & 0.236 & 0.546 & 0.257 \\
+Price $+$ VADER & 0.442 & 0.161 & 0.430 & 0.157 & 0.593 & 0.242 & 0.538 & 0.241 \\
+Price $+$ FinBERT & 0.439 & 0.161 & 0.426 & 0.157 & 0.567 & 0.227 & 0.528 & 0.237 \\
+Price $+$ gain share & 0.434 & 0.159 & 0.421 & 0.155 & 0.578 & 0.240 & 0.540 & 0.264 \\
+Price $+$ direction & 0.432 & 0.159 & 0.421 & 0.155 & 0.585 & 0.239 & 0.525 & 0.246 \\
+Tone $+$ gain (base) & 0.432 & 0.159 & 0.417 & 0.154 & 0.559 & 0.234 & 0.556 & 0.242 \\
+Tone $+$ gain $+$ dir. & 0.429 & 0.158 & 0.414 & 0.153 & 0.573 & 0.240 & 0.543 & 0.271 \\
+Tone $+$ gain $+$ split fear & 0.428 & 0.157 & 0.412 & 0.153 & 0.570 & 0.235 & 0.544 & 0.233 \\
+\midrule
+\multicolumn{9}{l}{\emph{SPY rebound $\ge 5\%$: 1,135 days, 228 events (base rate 0.201)}} \\
+Price only & 0.743 & 0.464 & 0.740 & 0.453 & 0.671 & 0.373 & 0.668 & 0.376 \\
+Price $+$ VADER & 0.742 & 0.463 & 0.738 & 0.451 & 0.674 & 0.378 & 0.661 & 0.370 \\
+Price $+$ FinBERT & 0.742 & 0.463 & 0.738 & 0.452 & 0.680 & 0.384 & 0.655 & 0.367 \\
+Price $+$ gain share & 0.741 & 0.452 & 0.736 & 0.441 & 0.683 & 0.382 & 0.667 & 0.372 \\
+Price $+$ direction & 0.739 & 0.451 & 0.733 & 0.440 & 0.686 & 0.396 & 0.645 & 0.357 \\
+Tone $+$ gain (base) & 0.740 & 0.451 & 0.735 & 0.440 & 0.690 & 0.388 & 0.685 & 0.389 \\
+Tone $+$ gain $+$ dir. & 0.737 & 0.448 & 0.731 & 0.435 & 0.695 & 0.399 & 0.648 & 0.346 \\
+Tone $+$ gain $+$ split fear & 0.736 & 0.442 & 0.732 & 0.434 & 0.700 & 0.410 & 0.683 & 0.371 \\
+\bottomrule
+\end{tabular}
+\end{table*}
