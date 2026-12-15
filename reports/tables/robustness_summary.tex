@@ -1,0 +1,27 @@
+\begin{table*}[t]
+\centering
+\caption{Pre-test robustness checks against the main run, for the market and the eight-stock panel. ``Greed / Fear'' gives lead--lag verdicts on continuous returns (not applicable to the volatility-scaled model threshold). ``Incl.\ 0'' counts how many of the eight main-contrast intervals (4 models $\times$ 2 targets) include zero; right columns show L2 logistic ROC-AUC differences with 95\% block-bootstrap intervals. Asterisks ($^*$) mark exploratory checks added after inspecting the main pre-test results.}
+\label{tab:robustness}
+\small
+\begin{tabular}{lcccc}
+\toprule
+Specification & Greed / Fear & Incl.\ 0 & L2 drawdown $\Delta$AUC & L2 rebound $\Delta$AUC \\
+\midrule
+\multicolumn{5}{l}{\emph{Market (SPY, 5\% threshold)}} \\
+\quad Main run & echo / echo & 7/8 & $-$0.003 [$-$0.010, $+$0.003] & $-$0.004 [$-$0.011, $+$0.003] \\
+\quad Excl.\ early-2021 GME & echo / echo & 8/8 & $-$0.006 [$-$0.015, $+$0.001] & $-$0.003 [$-$0.010, $+$0.004] \\
+\quad Text direction only & echo / echo & 8/8 & $+$0.002 [$-$0.008, $+$0.011] & $-$0.001 [$-$0.007, $+$0.005] \\
+\quad Screenshot only$^*$ & echo / echo & 7/8 & $+$0.003 [$-$0.008, $+$0.013] & $-$0.004 [$-$0.011, $+$0.003] \\
+\quad Vol.-scaled threshold & --- & 7/8 & $+$0.001 [$-$0.007, $+$0.007] & $-$0.002 [$-$0.008, $+$0.003] \\
+\quad Drop stale ($\ge 7$\,d)$^*$ & echo / echo & 8/8 & $-$0.005 [$-$0.012, $+$0.003] & $-$0.005 [$-$0.013, $+$0.003] \\
+\quad Fresh only ($\le 1$\,d)$^*$ & echo / echo & 8/8 & $+$0.010 [$-$0.007, $+$0.029] & $-$0.004 [$-$0.013, $+$0.002] \\
+\midrule
+\multicolumn{5}{l}{\emph{Eight-stock panel (15\% threshold)}} \\
+\quad Main run & echo / echo & 8/8 & $-$0.001 [$-$0.004, $+$0.002] & $+$0.001 [$-$0.004, $+$0.004] \\
+\quad Excl.\ early-2021 GME$^*$ & echo / echo & 8/8 & $-$0.001 [$-$0.002, 0.000] & $+$0.001 [$-$0.004, $+$0.005] \\
+\quad Text direction only$^*$ & echo / echo & 8/8 & 0.000 [$-$0.003, $+$0.003] & $-$0.001 [$-$0.003, $+$0.001] \\
+\quad Screenshot only$^*$ & echo / echo & 8/8 & $-$0.001 [$-$0.004, $+$0.002] & 0.000 [$-$0.003, $+$0.004] \\
+\quad Vol.-scaled threshold$^*$ & --- & 8/8 & $-$0.002 [$-$0.004, $+$0.001] & $-$0.001 [$-$0.007, $+$0.005] \\
+\bottomrule
+\end{tabular}
+\end{table*}

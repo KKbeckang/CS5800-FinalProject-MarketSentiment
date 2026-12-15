@@ -1,0 +1,32 @@
+\begin{table*}[t]
+\centering
+\caption{Causal denoising, cross-WSB pooling, and walk-forward return predictability (strictly pre-test $<\text{Nov 1, 2025}$, plus frozen held-out test year). Panel A contrasts 1-day sharpness ($r_{t-1}$) against 5-day echo ($r_{5d}$) and binomial counting-noise variance share (Greed / Fear \%). Naive EWMA5 boosts 5-day correlation only by smearing 1-day resolution, whereas heteroskedastic Kalman filtering ($R_t=v_0/n_t$) and $9.5\times$ pooling sharpen both horizons while all 13 SPY and 8/8 clipped Panel-8 series remain pure echoes (clipping Panel-8 $z$ at $\pm 5$ fixes an AR(1) zero-post decay outlier in GME from $-$0.051 to $-$0.262). Panel B reports nested $\Delta$ROC-AUC [95\% block-bootstrap CI] for adding direction to price, FinBERT, and gain share: every interval spans zero.}
+\label{tab:denoise}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lrrrrrrr}
+\toprule
+\multicolumn{8}{l}{\emph{Panel A: Counting-Noise Reduction, 1-Day vs.\ 5-Day SPY Return Echo, and Strict Pre-Test Lead--Lag Verdicts}} \\
+Series / Denoiser & Posts/d & Noise G/F (\%) & $r(G, r_{t-1})$ & $r(F, r_{t-1})$ & $r(G, r_5)$ & $r(F, r_5)$ & Fwd / Rev Holm $p$ \\
+\midrule
+\quad SPY V1 Baseline (Laplace) & 4.2 & 61 / 60 & $+$0.303 & $-$0.396 & $+$0.316 & $-$0.425 & 1.00 / 0.026 (echo) \\
+\quad SPY V2 Parser (Laplace) & 4.3 & 61 / 59 & $+$0.301 & $-$0.398 & $+$0.324 & $-$0.432 & 1.00 / 0.026 (echo) \\
+\quad SPY V2 + Causal EB-BB & 4.3 & 53 / 51 & $+$0.313 & $-$0.403 & $+$0.334 & $-$0.437 & 1.00 / 0.026 (echo) \\
+\quad SPY V2 + Naive EWMA5 & 4.3 & --- & $+$0.259 & $-$0.337 & $+$0.437 & $-$0.565 & 1.00 / 0.026 (echo) \\
+\quad SPY V2 + Causal Kalman ($R_t=v_0/n_t$) & 4.3 & 50 / 54 & $+$0.315 & $-$0.410 & $+$0.434 & $-$0.557 & 1.00 / 0.026 (echo) \\
+\quad 9.5$\times$ ALL\_WSB V2 (Laplace) & 39.3 & 24 / 27 & $+$0.319 & $-$0.392 & $+$0.430 & $-$0.475 & 1.00 / 0.026 (echo) \\
+\quad 9.5$\times$ ALL\_WSB V2 (EWMA5) & 39.3 & --- & $+$0.219 & $-$0.286 & $+$0.443 & $-$0.531 & 1.00 / 0.026 (echo) \\
+\quad 9.5$\times$ ALL\_WSB V2 (Kalman) & 39.3 & 18 / 22 & $+$0.317 & $-$0.395 & $+$0.475 & $-$0.532 & 1.00 / 0.026 (echo) \\
+\midrule
+\multicolumn{8}{l}{\emph{Panel B: Walk-Forward $\Delta$ROC-AUC [95\% CI] (20-Day Embargo; Adding Direction vs.\ Price + FinBERT + Gain Share)}} \\
+Specification & \multicolumn{2}{c}{Drawdown (L2)} & \multicolumn{2}{c}{Drawdown (L1)} & \multicolumn{2}{c}{Rebound (L2)} & Rebound (L1) \\
+\midrule
+\quad SPY V1 Baseline (Pre-Test WF) & \multicolumn{2}{c}{$-$0.003 [$-$0.010, $+$0.003]} & \multicolumn{2}{c}{$-$0.003 [$-$0.008, $+$0.002]} & \multicolumn{2}{c}{$-$0.004 [$-$0.011, $+$0.003]} & $-$0.003 [$-$0.008, $+$0.002] \\
+\quad SPY V1 Held-Out Test Year (1$\times$) & \multicolumn{2}{c}{$-$0.004 [$-$0.028, $+$0.020]} & \multicolumn{2}{c}{$+$0.003 [$-$0.011, $+$0.019]} & \multicolumn{2}{c}{$-$0.004 [$-$0.015, $+$0.020]} & $-$0.007 [$-$0.019, $+$0.020] \\
+\quad SPY V2 + Causal EB-BB (Pre-Test) & \multicolumn{2}{c}{$-$0.001 [$-$0.012, $+$0.010]} & \multicolumn{2}{c}{$-$0.003 [$-$0.010, $+$0.005]} & \multicolumn{2}{c}{$-$0.005 [$-$0.013, $+$0.002]} & $-$0.004 [$-$0.010, $+$0.002] \\
+\quad SPY V2 + Causal Kalman (Pre-Test) & \multicolumn{2}{c}{$-$0.008 [$-$0.026, $+$0.009]} & \multicolumn{2}{c}{$-$0.010 [$-$0.024, $+$0.004]} & \multicolumn{2}{c}{$-$0.008 [$-$0.026, $+$0.006]} & $-$0.008 [$-$0.023, $+$0.005] \\
+\quad 9.5$\times$ ALL\_WSB V2 Kalman (Pre-Test) & \multicolumn{2}{c}{$+$0.003 [$-$0.015, $+$0.020]} & \multicolumn{2}{c}{$-$0.002 [$-$0.011, $+$0.006]} & \multicolumn{2}{c}{$-$0.004 [$-$0.017, $+$0.006]} & $-$0.006 [$-$0.015, $+$0.002] \\
+\quad Panel-8 V2 Kalman ($\pm 5$ clip) & \multicolumn{2}{c}{$-$0.001 [$-$0.005, $+$0.001]} & \multicolumn{2}{c}{$-$0.001 [$-$0.004, $+$0.002]} & \multicolumn{2}{c}{$-$0.001 [$-$0.013, $+$0.011]} & $-$0.001 [$-$0.013, $+$0.011] \\
+\bottomrule
+\end{tabular}
+\end{table*}

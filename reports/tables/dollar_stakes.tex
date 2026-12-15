@@ -1,0 +1,30 @@
+\begin{table*}[!htbp]
+\centering
+\caption{OCR dollar-stake engagement gradient and strict pre-test whale-weighted SPY check (Tier B1). Panel A reports unremoved High-Purity T1+T2 screenshots ($n=22{,}966$, Spearman $\rho=0.361$ with score) and isolates symmetric Tier 2 $|\text{signed P\&L}|$ ($n=7{,}112$) from Tier 1 ending position balances so mechanical win-size effects cannot drive the gradient. Panel B reports strict $<\text{Nov 1, 2025}$ ($n=1{,}115$) SPY walk-forward L2 $\Delta$ROC-AUC [95\% CI] and lead--lag verdicts.}
+\label{tab:stakes}
+\small
+\begin{tabular}{lrrrrrr}
+\toprule
+\multicolumn{7}{l}{\emph{Panel A: Unremoved Dollar-Stake Buckets (High-Purity T1+T2 vs.\ Symmetric Tier 2 $|$Signed P\&L$|$)}} \\
+ & \multicolumn{3}{c}{High-Purity T1+T2} & \multicolumn{3}{c}{Tier 2 $|$Signed P\&L$|$ Only} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Stake Bucket & $n$ & Gain \% & Med.\ Score & $n$ & Gain \% & Med.\ Score \\
+\midrule
+\quad $<$\$1k & 3,913 & 53.5\% & 14 & 1,008 & 59.5\% & 12 \\
+\quad \$1k--\$10k & 8,214 & 64.6\% & 38 & 2,559 & 61.8\% & 36 \\
+\quad \$10k--\$50k & 6,737 & 67.8\% & 76 & 2,222 & 63.1\% & 66 \\
+\quad \$50k--\$250k & 3,001 & 72.9\% & 120 & 966 & 65.5\% & 99 \\
+\quad $\ge$\$250k & 1,101 & 77.7\% & 284 & 357 & 72.5\% & 284 \\
+\midrule
+\quad Date + Pure-Text Ticker FE slope (pp/10$\times$) & \multicolumn{3}{c}{$+$5.91 ($t=+15.86$, 6/6 yrs $>0$; T1 $+$7.47)} & \multicolumn{3}{c}{$+$1.90 ($t=+2.82$)} \\
+\midrule
+\multicolumn{7}{l}{\emph{Panel B: Strict Pre-Test ($n=1{,}115$) Dollar-Weighted \& Whale SPY Walk-Forward Contrasts (L2 Logit)}} \\
+Contrast & \multicolumn{2}{c}{Drawdown $\Delta$AUC} & \multicolumn{2}{c}{Rebound $\Delta$AUC} & \multicolumn{2}{c}{Lead--Lag (Fwd $p$)} \\
+\midrule
+\quad Log-dollar weighted vs.\ tone+gain & \multicolumn{2}{c}{$-$0.003 [$-$0.010, $+$0.004]} & \multicolumn{2}{c}{$-$0.004 [$-$0.012, $+$0.003]} & \multicolumn{2}{c}{echo / echo (1.00)} \\
+\quad Log-dollar weighted vs.\ equal-weight & \multicolumn{2}{c}{0.000 [$-$0.002, $+$0.002]} & \multicolumn{2}{c}{0.000 [$-$0.001, $+$0.001]} & \multicolumn{2}{c}{Spans zero} \\
+\quad Whale ($\ge$\$10k) vs.\ tone+gain & \multicolumn{2}{c}{$-$0.006 [$-$0.018, $+$0.004]} & \multicolumn{2}{c}{$-$0.002 [$-$0.015, $+$0.009]} & \multicolumn{2}{c}{echo / echo (1.00)} \\
+\quad Whale ($\ge$\$10k) vs.\ equal-weight & \multicolumn{2}{c}{$-$0.003 [$-$0.015, $+$0.007]} & \multicolumn{2}{c}{$+$0.003 [$-$0.009, $+$0.012]} & \multicolumn{2}{c}{Spans zero} \\
+\bottomrule
+\end{tabular}
+\end{table*}

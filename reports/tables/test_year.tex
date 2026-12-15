@@ -1,0 +1,33 @@
+\begin{table*}[!htbp]
+\centering
+\caption{Held-out test year (November 2025--October 2026), evaluated once using models fit on pre-test data with a 20-day embargo. ``Price'' and ``Full'' report ROC-AUC for price-only and for price, FinBERT, gain share, and direction. ``Adding direction'' contrasts Full against price, FinBERT, and gain share (the main nested test, not Price alone); ``Splitting fear'' replaces fear with bullish losses and bearish gains against Full. Both contrasts show ROC-AUC differences with 95\% block-bootstrap intervals; bold intervals exclude zero before rounding (e.g., panel drawdown L2 upper bound $-0.0001$).}
+\label{tab:testyear}
+\small
+\begin{tabular}{lcccc}
+\toprule
+Sample / Model & Price & Full & Adding direction & Splitting fear \\
+\midrule
+\multicolumn{5}{l}{\emph{Market (SPY), 5\% drawdown: 250 days, 28 events}} \\
+\quad L1 logit & 0.782 & 0.786 & $+$0.003 [$-$0.011, $+$0.019] & $+$0.001 [$-$0.006, $+$0.007] \\
+\quad L2 logit & 0.793 & 0.787 & $-$0.004 [$-$0.028, $+$0.020] & $-$0.004 [$-$0.016, $+$0.009] \\
+\quad SVM (RBF) & 0.442 & 0.434 & $+$0.023 [$-$0.118, $+$0.169] & $+$0.040 [$-$0.037, $+$0.109] \\
+\quad MLP & 0.456 & 0.482 & $-$0.024 [$-$0.115, $+$0.055] & $+$0.054 [$-$0.052, $+$0.147] \\
+\multicolumn{5}{l}{\emph{Market (SPY), 5\% rebound: 250 days, 36 events}} \\
+\quad L1 logit & 0.789 & 0.729 & $-$0.007 [$-$0.019, $+$0.020] & $+$0.012 [$-$0.005, $+$0.029] \\
+\quad L2 logit & 0.785 & 0.728 & $-$0.004 [$-$0.015, $+$0.020] & $+$0.008 [$-$0.002, $+$0.018] \\
+\quad SVM (RBF) & 0.643 & 0.714 & $-$0.015 [$-$0.038, $+$0.035] & $+$0.025 [$-$0.023, $+$0.062] \\
+\quad MLP & 0.632 & 0.657 & $+$0.024 [$-$0.051, $+$0.109] & $-$0.018 [$-$0.093, $+$0.032] \\
+\midrule
+\multicolumn{5}{l}{\emph{Eight-stock panel, 15\% drawdown: 1,904 stock-days, 315 events}} \\
+\quad L1 logit & 0.646 & 0.645 & $-$0.004 [$-$0.009, 0.000] & $-$0.003 [$-$0.011, $+$0.003] \\
+\quad L2 logit & 0.645 & 0.644 & \textbf{$-$0.005 [$-$0.010, 0.000]} & $-$0.003 [$-$0.011, $+$0.003] \\
+\quad SVM (RBF) & 0.597 & 0.590 & $-$0.015 [$-$0.044, $+$0.011] & \textbf{$-$0.018 [$-$0.031, $-$0.003]} \\
+\quad MLP & 0.669 & 0.651 & $+$0.005 [$-$0.013, $+$0.023] & $+$0.001 [$-$0.020, $+$0.021] \\
+\multicolumn{5}{l}{\emph{Eight-stock panel, 15\% rebound: 1,904 stock-days, 409 events}} \\
+\quad L1 logit & 0.691 & 0.686 & $-$0.001 [$-$0.011, $+$0.010] & $-$0.001 [$-$0.005, $+$0.003] \\
+\quad L2 logit & 0.690 & 0.685 & $-$0.001 [$-$0.011, $+$0.010] & $-$0.001 [$-$0.005, $+$0.003] \\
+\quad SVM (RBF) & 0.514 & 0.550 & \textbf{$+$0.030 [$+$0.011, $+$0.053]} & 0.000 [$-$0.007, $+$0.010] \\
+\quad MLP & 0.656 & 0.650 & \textbf{$-$0.031 [$-$0.049, $-$0.006]} & $+$0.011 [$-$0.023, $+$0.043] \\
+\bottomrule
+\end{tabular}
+\end{table*}

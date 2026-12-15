@@ -1,0 +1,36 @@
+\begin{table*}[t]
+\centering
+\caption{Volatility, volume, and disagreement falsification on the 48-stock daily panel (pre-test). Panel A holds an exact common sample ($N=65{,}546$ for 1d GK RV) across nested controls L0--L4 so within-$R^2$ rises monotonically. Panel B shows count-proxy bias in naive disagreement measures (including a spurious Laplace $+0.5$ trap that vanishes once \texttt{log\_posts} is controlled) versus finite-sample unbiased $D_{\text{unb}}=\frac{n}{n-1}4\hat{p}\hat{q}$ ($^*$21.5\% exceed 1 at $k\ge 2$, falling to 6.4\% at $k\ge 10$; col.~5 shows 1d RV for $D_{\text{unb}}$). Panel C compares strictly symmetric lag-1 reverse vs.\ forward partial-$R^2$ (given Own-HAR), matched $\ge 3$\,SD surges before/after matching contemporaneous volume, the 1,707-contrast OOS grid, and the 48-stock weekly panel.}
+\label{tab:volcollapse}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lrrrrrr}
+\toprule
+\multicolumn{7}{l}{\emph{Panel A: Common-Sample Control-Collapse Ladder (Two-Way Clustered $t$-Statistics and Monotonic Within-$R^2$)}} \\
+Predictor $\to$ Target & L0 TWFE & L1 +1d & L2 +HAR-RV & L3 +Lev. & L4 +HAR-Vol & L4 $p_{\text{shift}}$ \\
+\midrule
+\quad \texttt{log\_posts} $\to$ 1d GK RV ($t_{2\text{w}}$) & $+$11.71 & $+$5.86 & $+$3.06 & $+$1.93 & $+$1.16 & 0.249 \\
+\quad \texttt{disagree\_cn} $\to$ 1d GK RV ($t_{2\text{w}}$) & $+$4.83 & $+$3.22 & $+$2.47 & $+$2.02 & $+$1.52 & 0.134 \\
+\quad \texttt{log\_posts} $\to$ 5d GK RV ($t_{2\text{w}}$) & $+$10.27 & $+$5.81 & $+$4.41 & $+$3.32 & $+$2.70 & 0.264 \\
+\quad \texttt{log\_posts} $\to$ 1d Log Vol.\ ($t_{2\text{w}}$) & $+$7.09 & $+$0.97 & $-$1.28 & $-$0.64 & $+$0.89 & 0.602 \\
+\quad Within-$R^2$ (1d GK RV) & 0.059 & 0.288 & 0.360 & 0.366 & 0.375 & --- \\
+\quad Within-$R^2$ (1d Log Vol.) & 0.069 & 0.782 & 0.788 & 0.789 & 0.804 & --- \\
+\midrule
+\multicolumn{7}{l}{\emph{Panel B: Finite-Sample Disagreement Count-Proxy Traps vs.\ Unbiased $D_{\text{unb}}$ (5d GK RV Unless Noted)}} \\
+Disagreement Metric & $r_{\text{all}}$($\log k$) & $r_{k\ge 2}$($\log k$) & $t_{2\text{w}}$ Base ($p$) & $t_{2\text{w}}$ +Vol ($p$) & \% $>1$ & Reading \\
+\midrule
+\quad \texttt{disagree\_cn} (zero-imputed) & $+$0.547 & $+$0.231 & $+$1.40 (0.167) & $-$0.23 (0.822) & 0.0\% & Count proxy \\
+\quad \texttt{entropy4} (4-class Shannon) & $+$0.680 & $+$0.358 & $+$1.85 (0.071) & $-$0.53 (0.600) & 9.8\% & Count proxy \\
+\quad Naive Laplace ($+0.5$ trap) & $-$0.856 & $-$0.200 & \textbf{$-$2.76} (0.008) & $+$0.23 (0.817) & 0.0\% & Spurious trap \\
+\quad Unbiased $D_{\text{unb}}$ ($k\ge 2$, $n=3{,}874$) & $+$0.004 & $+$0.004 & $+$1.23 (0.225) & $+$0.36 (0.722) & 21.5\%$^*$ & Unbiased null \\
+\midrule
+\multicolumn{7}{l}{\emph{Panel C: Strictly Symmetric Lag-1 Echo-vs-Lead Asymmetry, Matched Surges, and OOS / Weekly Summary}} \\
+Diagnostic / Asymmetry Ratio & Level / Lift & Full / RV & Full / Vol & 2022--25 RV & 2022--25 Vol & Verdict \\
+\midrule
+\quad Lag-1 rev.\ $pR^2$: \texttt{log\_posts\_abn} & 3.30\% & 148.2$\times$ & 65.9$\times$ & 30.4$\times$ & 90.6$\times$ & Echo $\gg$ lead \\
+\quad Lag-1 rev.\ $pR^2$: \texttt{greed} / \texttt{fear} & 2.09 / 1.31\% & 59--94$\times$ & 26--42$\times$ & 11--18$\times$ & 32--52$\times$ & Echo $\gg$ lead \\
+\quad Surge $+1$d vol.: Match A vs.\ B & $+$47.5\% / $+$2.5\% & $t=9.02$ & $t=0.71$ & \multicolumn{2}{c}{SMD$_{\text{vol}}$: 0.79 $\to$ 0.17} & Confounder \\
+\quad OOS grid \& 48-stock weekly & \multicolumn{2}{c}{0/1,707 beat HAR (76.1\% degrade)} & \multicolumn{3}{c}{Weekly 48 (48\% active): 0/96 FM, 0/96 FE} & Zero OOS lift \\
+\bottomrule
+\end{tabular}
+\end{table*}

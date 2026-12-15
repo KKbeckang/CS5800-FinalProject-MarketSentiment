@@ -1,0 +1,21 @@
+\begin{table*}[!htbp]
+\centering
+\caption{Global pre-test multiplicity ledger across all 7,242 exploratory hypotheses tested across four research tracks. Raw $p<0.05$ counts include unadjusted false positives and confounded specifications (e.g., Match A surges before matching contemporaneous volume); ``Track'' applies BH FDR and Holm corrections within each track, while ``Pooled'' adjusts across all 7,242 tests jointly. Every surviving BH/Holm rejection is a contemporaneous behavioral mechanism, an echo, or a confounded pre-control diagnostic; pooling tiny Track 2 mechanism $p$-values lifts the pooled BH rank threshold slightly for Track 1, yet zero forward-prediction tests survive domain controls and out-of-sample validation.}
+\label{tab:ledger}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{llrrrrrrr}
+\toprule
+Exploration Track & Family Type & Tests ($M$) & Raw $<.05$ & Trk.\ BH & Trk.\ Holm & Pool BH & Pool Holm & Gen.\ Fwd. \\
+\midrule
+Track 1: Volatility \& Volume & Forward pred. & 6,112 & 769 & 40 & 13 & 80 & 13 & 0 \\
+Track 2: Behavioral \& Archive & Forward pred. & 135 & 28 & 24 & 0 & 0 & 0 & 0 \\
+Track 2: Behavioral \& Archive & Mechanism / echo & 120 & 86 & 80 & 50 & 60 & 34 & 0 \\
+Track 3: Cross-Section \& Regimes & Forward pred. & 673 & 143 & 44 & 17 & 32 & 14 & 0 \\
+Track 3: Cross-Section \& Regimes & Mechanism / echo & 4 & 4 & 4 & 0 & 2 & 0 & 0 \\
+Track 4: OCR, Denoising \& Stakes & Forward pred. & 198 & 19 & 0 & 0 & 0 & 0 & 0 \\
+\midrule
+\textbf{Total (All 4 Tracks)} & All & \textbf{7,242} & \textbf{1,049} & \textbf{192} & \textbf{80} & \textbf{174} & \textbf{61} & \textbf{0} \\
+\bottomrule
+\end{tabular}
+\end{table*}
